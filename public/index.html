@@ -124,7 +124,7 @@ nav button.on{color:var(--ink);background:var(--bg)}
   <section class="view" id="pay">
     <button class="back" id="back">← Back</button>
     <div class="payee"><div class="avatar" id="pav"></div><b id="pname"></b><input id="pnum" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" aria-label="Mobile number" hidden></div>
-    <div class="big" id="disp">₹0</div>
+    <div class="big" id="disp">ξ0</div>
     <div class="err" id="err"></div>
     <input class="note" id="memo" maxlength="30" placeholder="Add a note (optional)">
     <div class="pad" id="pad"></div>
@@ -169,7 +169,7 @@ if(!cfg||!cfg.url||!cfg.key||!window.supabase){document.body.innerHTML='<p style
 const sb=supabase.createClient(cfg.url,cfg.key);
 const pal=["#3DDC97","#F5B942","#8FB8F5","#F29BB5","#B6E36B","#C4A7F5","#F5A77A","#7FD6D0"];
 let me=null,uid=null,email="",people=[],tx=[],shown=false,to=null,amt="",pin="",pin1="",ch=null,busy=false,mode="in";
-const fmt=n=>"₹"+Number(n).toLocaleString("en-IN");
+const fmt=n=>"ξ"+Number(n).toLocaleString("en-IN");
 const col=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return pal[h%pal.length]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ini=s=>esc(([...String(s)][0]||"?").toUpperCase());
@@ -234,7 +234,7 @@ function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria
 function openPay(t){to=t;amt="";$("err").textContent="";$("memo").value="";
   $("pav").innerHTML=t.num?"#":ini(t.n);$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
   $("pnum").hidden=!t.num;$("pnum").value="";upd();show("pay")}
-function upd(){$("disp").textContent="₹"+(amt||"0");$("go").disabled=!(+amt>0)}
+function upd(){$("disp").textContent="ξ"+(amt||"0");$("go").disabled=!(+amt>0)}
 keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
   if(k==="⌫")amt=amt.slice(0,-1);
   else if(k==="."){if(!amt.includes("."))amt=(amt||"0")+"."}
