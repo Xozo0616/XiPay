@@ -169,6 +169,9 @@ if(!cfg||!cfg.url||!cfg.key||!window.supabase){document.body.innerHTML='<p style
 const sb=supabase.createClient(cfg.url,cfg.key);
 const pal=["#3DDC97","#F5B942","#8FB8F5","#F29BB5","#B6E36B","#C4A7F5","#F5A77A","#7FD6D0"];
 let me=null,uid=null,email="",people=[],tx=[],shown=false,to=null,amt="",pin="",pin1="",ch=null,busy=false,mode="in";
+const clink=new Audio("sound_clink.mp3");clink.preload="auto";
+function unlockSound(){clink.muted=true;const r=clink.play();if(r)r.then(()=>{clink.pause();clink.currentTime=0;clink.muted=false}).catch(()=>{clink.muted=false})}
+function playClink(){try{clink.muted=false;clink.currentTime=0;const r=clink.play();if(r)r.catch(()=>{})}catch(e){}}
 const fmt=n=>"ξ"+Number(n).toLocaleString("en-IN");
 const col=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return pal[h%pal.length]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -241,6 +244,7 @@ keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
   else if(!(amt.includes(".")&&amt.split(".")[1].length>=2)&&amt.length<7)amt=amt==="0"?String(k):amt+k;
   $("err").textContent="";upd()});
 $("go").onclick=()=>{
+  unlockSound();
   if(to.num){const n=$("pnum").value;
     if(!/^[6-9]\d{9}$/.test(n))return $("err").textContent="Enter a valid 10-digit mobile number.";
     if(n===me.phone)return $("err").textContent="You can’t pay yourself.";
@@ -270,6 +274,7 @@ async function submitPin(){
     $("sheet").classList.remove("on");await load();
     $("dmain").textContent=fmt(a)+" sent";$("dto").textContent="to "+name;
     $("dsum").textContent="Txn ID XP"+String(data.txn).slice(0,8).toUpperCase()+" · Balance "+fmt(data.balance);
+    playClink();
     show("done")
   }catch(x){perr.textContent="Network error. Try again.";pin="";dots()}finally{busy=false}}
 $("fin").onclick=()=>show("home");
