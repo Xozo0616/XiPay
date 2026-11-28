@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>xipay</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F5F1;--card:#fff;--ink:#0E2A2B;--mute:#5E7273;--line:#DCE4DF;--brand:#0E2A2B;--on-brand:#F2F5F1;--mint:#3DDC97;--out:#D9482B;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0A1415;--card:#122325;--ink:#E8F0EC;--mute:#8CA3A3;--line:#233B3D;--brand:#122325;--on-brand:#E8F0EC}}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+#app{position:relative;max-width:430px;height:100%;margin:0 auto;overflow:hidden;background:var(--bg)}
+.view{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding:20px 20px 90px}
+.view.on{display:flex}
+h1,h2,h3,p{margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.logo{font-weight:800;font-size:28px;letter-spacing:-1.5px}
+.logo i{font-style:normal;color:var(--mint);background:var(--brand);padding:0 6px 2px;border-radius:8px;margin-right:2px}
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#0E2A2B;flex:none}
+.bal{background:var(--brand);color:var(--on-brand);border-radius:28px 28px 28px 6px;padding:22px;margin-bottom:20px}
+.bal small{opacity:.7;font-size:14px}
+.bal .amt{font-size:42px;font-weight:800;letter-spacing:-2px;margin:4px 0 16px;display:flex;align-items:center;gap:12px}
+.bal button.eye{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--on-brand)}
+.bal .add{background:var(--mint);color:#0E2A2B;font-weight:600;padding:10px 16px;border-radius:99px}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px}
+.actions button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.actions .ic{width:58px;height:58px;border-radius:20px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:24px}
+h2{font-size:16px;font-weight:600;margin-bottom:12px}
+.people{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;margin-bottom:24px}
+.people button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.people .avatar{width:56px;height:56px;font-size:20px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .grow{flex:1;min-width:0}
+.row b{display:block;font-weight:600}
+.row small{color:var(--mute)}
+.row .v{font-weight:800}
+.v.out{color:var(--out)}.v.in{color:#1E9C63}
+.empty{color:var(--mute);padding:16px 0}
+nav{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+nav button{padding:6px 24px;font-weight:600;color:var(--mute);border-radius:99px}
+nav button.on{color:var(--ink);background:var(--bg)}
+.back{align-self:flex-start;font-weight:600;color:var(--mute);margin-bottom:12px;padding:6px 0}
+.payee{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 10px}
+.payee .avatar{width:72px;height:72px;font-size:28px}
+.payee input,.note{font:inherit;text-align:center;font-size:18px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px;width:80%}
+.note{font-size:16px;font-weight:400;margin:6px auto 12px}
+.big{font-size:56px;font-weight:800;letter-spacing:-3px;text-align:center;margin:8px 0 4px}
+.err{color:var(--out);text-align:center;min-height:22px;font-size:14px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:auto 0 12px}
+.pad button{font-size:26px;font-weight:600;padding:14px;border-radius:16px}
+.pad button:active{background:var(--card)}
+.cta{background:var(--brand);color:var(--on-brand);font-weight:800;font-size:17px;padding:16px;border-radius:18px;width:100%}
+.cta[disabled]{opacity:.35}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:5}
+.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:24px 20px calc(16px + env(safe-area-inset-bottom,0px));text-align:center}
+.dots{display:flex;justify-content:center;gap:14px;margin:16px 0 4px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}
+.dots i.f{background:var(--ink)}
+.ok{align-items:center;justify-content:center;text-align:center;gap:10px}
+.tick{width:96px;height:96px;border-radius:50%;background:var(--mint);display:grid;place-items:center;font-size:48px;color:#0E2A2B;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(0)}}
+@media (prefers-reduced-motion:reduce){.tick{animation:none}}
+.ok .sum{color:var(--mute);font-size:14px}
+.toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;z-index:9;display:none;max-width:90%}
+.fld{width:100%;margin:0 0 8px;text-align:left}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="toast" id="toast" role="status"></div>
+
+  <section class="view on" id="login" style="justify-content:center;padding-bottom:20px">
+    <div class="logo" style="font-size:46px;margin-bottom:6px"><i>xi</i>pay</div>
+    <p style="color:var(--mute);margin-bottom:28px">Pay anyone, right from your phone.</p>
+    <input class="note fld" id="lname" maxlength="16" placeholder="Your name" aria-label="Your name" hidden>
+    <input class="note fld" id="lnum" type="email" autocomplete="email" placeholder="Email address" aria-label="Email">
+    <input class="note fld" id="lpw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)" aria-label="Password">
+    <div class="err" id="lerr" style="text-align:left"></div>
+    <button class="cta" id="lsend">Log in</button>
+    <button class="back" id="lmode" style="margin:10px 0 0">New here? Create account</button>
+  </section>
+
+  <section class="view" id="home">
+    <div class="top"><div class="logo"><i>xi</i>pay</div><button class="avatar" id="meb" style="background:#3DDC97" aria-label="Open profile">Y</button></div>
+    <div class="bal">
+      <small>Wallet balance</small>
+      <div class="amt"><span id="bal">₹ ••••</span><button class="eye" id="eye">Show</button></div>
+    </div>
+    <div class="actions">
+      <button data-a="scan"><span class="ic">▣</span>Scan &amp; pay</button>
+      <button data-a="num"><span class="ic">☎</span>To number</button>
+      <button data-a="bank"><span class="ic">⌂</span>To bank</button>
+      <button data-a="bill"><span class="ic">⚡</span>Bills</button>
+    </div>
+    <h2>Pay people</h2>
+    <div class="people" id="people"></div>
+    <h2>Recent</h2>
+    <div id="recent"></div>
+  </section>
+
+  <section class="view" id="hist">
+    <div class="top"><h1 class="logo">History</h1></div>
+    <div id="all"></div>
+  </section>
+
+  <section class="view" id="prof">
+    <div class="top"><h1 class="logo">Profile</h1></div>
+    <div class="payee"><div class="avatar" id="pav2" style="width:88px;height:88px;font-size:34px;background:#3DDC97"></div>
+      <input id="mename" maxlength="16" aria-label="Your name"></div>
+    <div class="bal" style="margin-top:14px"><small>Your mobile number</small>
+      <div class="amt" style="font-size:30px;letter-spacing:-1px"><span id="mynum"></span></div>
+      <button class="add" id="copy">Copy number</button></div>
+    <p class="empty" style="padding-top:0">Share this number so people can pay you. Every user has a different 10-digit number.</p>
+    <div class="row"><div class="grow"><small>Email</small><b id="em" style="overflow-wrap:anywhere"></b></div></div>
+    <div class="row"><div class="grow"><small>xipay ID</small><b id="xid"></b></div></div>
+    <div class="row"><div class="grow"><small>People saved</small><b id="cnt"></b></div></div>
+    <button class="cta" id="logout" style="margin-top:20px">Log out</button>
+  </section>
+
+  <section class="view" id="pay">
+    <button class="back" id="back">← Back</button>
+    <div class="payee"><div class="avatar" id="pav"></div><b id="pname"></b><input id="pnum" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" aria-label="Mobile number" hidden></div>
+    <div class="big" id="disp">₹0</div>
+    <div class="err" id="err"></div>
+    <input class="note" id="memo" maxlength="30" placeholder="Add a note (optional)">
+    <div class="pad" id="pad"></div>
+    <button class="cta" id="go" disabled>Pay</button>
+  </section>
+
+  <section class="view ok" id="done">
+    <div class="tick">✓</div>
+    <h1 id="dmain" style="font-size:34px;font-weight:800;letter-spacing:-1px"></h1>
+    <p id="dto"></p>
+    <p class="sum" id="dsum"></p>
+    <button class="cta" id="fin" style="margin-top:24px">Done</button>
+  </section>
+
+  <div class="sheet" id="asheet" role="dialog" aria-label="Add person"><div>
+    <h2>Add person</h2>
+    <input class="note" id="aname" maxlength="16" placeholder="Name">
+    <input class="note" id="anum" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">
+    <div class="err" id="aerr"></div>
+    <button class="cta" id="asave">Save person</button>
+    <button class="back" id="acancel" style="margin-top:8px">Cancel</button>
+  </div></div>
+
+  <div class="sheet" id="sheet" role="dialog" aria-label="Enter PIN"><div>
+    <h2 id="ptitle">Enter xipay PIN</h2>
+    <p id="sheetamt" style="color:var(--mute)"></p>
+    <div class="dots" id="dots"></div>
+    <div class="err" id="perr"></div>
+    <div class="pad" id="ppad"></div>
+    <button class="back" id="pcancel" style="margin:0">Cancel</button>
+  </div></div>
+
+  <nav id="nav" style="display:none"><button class="on" data-v="home">Home</button><button data-v="hist">History</button><button data-v="prof">Profile</button></nav>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const cfg=window.XIPAY;
+if(!cfg||!cfg.url||!cfg.key||!window.supabase){document.body.innerHTML='<p style="padding:24px;font-family:sans-serif">xipay is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY, then rebuild.</p>';throw new Error("missing config")}
+const sb=supabase.createClient(cfg.url,cfg.key);
+const pal=["#3DDC97","#F5B942","#8FB8F5","#F29BB5","#B6E36B","#C4A7F5","#F5A77A","#7FD6D0"];
+let me=null,uid=null,email="",people=[],tx=[],shown=false,to=null,amt="",pin="",pin1="",ch=null,busy=false,mode="in";
+const fmt=n=>"₹"+Number(n).toLocaleString("en-IN");
+const col=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return pal[h%pal.length]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ini=s=>esc(([...String(s)][0]||"?").toUpperCase());
+const dt=x=>{const d=new Date(x);return d.toDateString()===new Date().toDateString()?"Today "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString([],{day:"numeric",month:"short"})};
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2600)}
+function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===id));
+  const nv=["home","hist","prof"].includes(id);$("nav").style.display=nv?"flex":"none";
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===id));
+  if(nv)draw()}
+function row(t){return `<div class="row"><div class="avatar" style="background:${col(t.other_name)}">${ini(t.other_name)}</div><div class="grow"><b>${esc(t.other_name)}</b><small>${dt(t.created_at)}${t.note?" · "+esc(t.note):""}</small></div><span class="v ${t.kind}">${t.kind==="out"?"−":"+"}${fmt(t.amount)}</span></div>`}
+function draw(){
+  if(!me)return;
+  const c=me.name[0].toUpperCase();
+  $("bal").textContent=shown?fmt(me.balance):"₹ ••••";$("eye").textContent=shown?"Hide":"Show";
+  $("meb").textContent=$("pav2").textContent=c;
+  $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
+  $("xid").textContent=me.phone+"@xipay";$("em").textContent=email;$("cnt").textContent=people.length;
+  if(document.activeElement!==$("mename"))$("mename").value=me.name;
+  $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)">+</span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${ini(p.name)}</span>${esc(p.name)}</button>`).join("");
+  $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
+  $("all").innerHTML=tx.map(row).join("")||'<p class="empty">No payments yet.</p>';
+}
+async function load(){
+  const [p,c,t]=await Promise.all([
+    sb.from("profiles").select("name,phone,balance,has_pin").eq("id",uid).single(),
+    sb.from("contacts").select("id,name,phone").order("created_at"),
+    sb.from("transactions").select("other_name,amount,kind,note,created_at").order("created_at",{ascending:false}).limit(100)]);
+  if(p.error)return toast("Couldn’t load your account: "+p.error.message);
+  me=p.data;people=c.data||[];tx=t.data||[];draw()}
+async function start(){
+  await load();
+  if(ch)sb.removeChannel(ch);
+  ch=sb.channel("tx-"+uid).on("postgres_changes",{event:"INSERT",schema:"public",table:"transactions",filter:"user_id=eq."+uid},()=>load()).subscribe();
+  show("home")}
+sb.auth.onAuthStateChange((ev,s)=>{
+  if(s&&s.user){if(uid!==s.user.id){uid=s.user.id;email=s.user.email;setTimeout(start,0)}}
+  else{uid=null;me=null;people=[];tx=[];shown=false;if(ch){sb.removeChannel(ch);ch=null}show("login")}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&uid)load()});
+
+/* auth */
+$("lmode").onclick=()=>{mode=mode==="in"?"up":"in";$("lname").hidden=mode==="in";$("lsend").textContent=mode==="in"?"Log in":"Create account";$("lmode").textContent=mode==="in"?"New here? Create account":"Have an account? Log in";$("lerr").textContent=""};
+$("lsend").onclick=async()=>{
+  const em=$("lnum").value.trim().toLowerCase(),pw=$("lpw").value,e=$("lerr"),b=$("lsend");
+  e.style.color="";e.textContent="";
+  if(!/^\S+@\S+\.\S+$/.test(em))return e.textContent="Enter a valid email address.";
+  if(pw.length<6)return e.textContent="Password must be at least 6 characters.";
+  b.disabled=true;
+  try{
+    if(mode==="up"){
+      const nm=$("lname").value.trim();if(!nm)return e.textContent="Enter your name.";
+      const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm}}});
+      if(error)throw error;
+      if(!data.session){e.style.color="var(--ink)";e.textContent="Check your email to confirm your account, then log in."}
+    }else{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw error}
+    $("lpw").value="";
+  }catch(x){e.textContent=x.message}finally{b.disabled=false}};
+$("logout").onclick=()=>sb.auth.signOut();
+
+/* pay */
+function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k}</button>`).join("");
+  el.onclick=e=>{const k=e.target.closest("button");if(k&&k.dataset.k)fn(k.dataset.k)}}
+function openPay(t){to=t;amt="";$("err").textContent="";$("memo").value="";
+  $("pav").innerHTML=t.num?"#":ini(t.n);$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
+  $("pnum").hidden=!t.num;$("pnum").value="";upd();show("pay")}
+function upd(){$("disp").textContent="₹"+(amt||"0");$("go").disabled=!(+amt>0)}
+keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
+  if(k==="⌫")amt=amt.slice(0,-1);
+  else if(k==="."){if(!amt.includes("."))amt=(amt||"0")+"."}
+  else if(!(amt.includes(".")&&amt.split(".")[1].length>=2)&&amt.length<7)amt=amt==="0"?String(k):amt+k;
+  $("err").textContent="";upd()});
+$("go").onclick=()=>{
+  if(to.num){const n=$("pnum").value;
+    if(!/^[6-9]\d{9}$/.test(n))return $("err").textContent="Enter a valid 10-digit mobile number.";
+    if(n===me.phone)return $("err").textContent="You can’t pay yourself.";
+    to.phone=n}
+  if(+amt>me.balance)return $("err").textContent="Not enough balance.";
+  pin="";pin1="";dots();$("perr").textContent="";
+  $("ptitle").textContent=me.has_pin?"Enter xipay PIN":"Create a 4-digit PIN";
+  $("sheetamt").textContent="Paying "+fmt(+amt)+" to "+(to.n||to.phone);$("sheet").classList.add("on")};
+function dots(){$("dots").innerHTML=[0,1,2,3].map(i=>`<i class="${i<pin.length?"f":""}"></i>`).join("")}
+keypad($("ppad"),[1,2,3,4,5,6,7,8,9,"",0,"⌫"],k=>{
+  if(busy)return;
+  if(k==="⌫")pin=pin.slice(0,-1);else if(k!==""&&pin.length<4)pin+=k;
+  dots();if(pin.length===4)setTimeout(submitPin,200)});
+$("pcancel").onclick=()=>$("sheet").classList.remove("on");
+async function submitPin(){
+  if(busy)return;busy=true;const perr=$("perr");
+  try{
+    if(!me.has_pin){
+      if(!pin1){pin1=pin;pin="";dots();$("ptitle").textContent="Confirm your PIN";return}
+      if(pin!==pin1){pin1="";pin="";dots();$("ptitle").textContent="Create a 4-digit PIN";perr.textContent="PINs didn’t match. Try again.";return}
+      const r=await sb.rpc("set_pin",{p_pin:pin});
+      if(r.error){perr.textContent=r.error.message;pin="";pin1="";dots();return}
+      me.has_pin=true}
+    const a=+amt,name=to.n||"+91 "+to.phone;
+    const {data,error}=await sb.rpc("send_money",{p_phone:to.phone,p_amount:a,p_note:$("memo").value.trim().slice(0,30),p_pin:pin});
+    if(error||data.error){perr.textContent=error?error.message:data.error;pin="";dots();return}
+    $("sheet").classList.remove("on");await load();
+    $("dmain").textContent=fmt(a)+" sent";$("dto").textContent="to "+name;
+    $("dsum").textContent="Txn ID XP"+String(data.txn).slice(0,8).toUpperCase()+" · Balance "+fmt(data.balance);
+    show("done")
+  }catch(x){perr.textContent="Network error. Try again.";pin="";dots()}finally{busy=false}}
+$("fin").onclick=()=>show("home");
+$("back").onclick=()=>show("home");
+
+/* people, profile, nav */
+$("people").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.add){$("aname").value="";$("anum").value="";$("aerr").textContent="";$("asheet").classList.add("on")}
+  else{const p=people[b.dataset.i];openPay({n:p.name,phone:p.phone})}};
+$("acancel").onclick=()=>$("asheet").classList.remove("on");
+$("asave").onclick=async()=>{const n=$("aname").value.trim(),m=$("anum").value,e=$("aerr");
+  if(!n)return e.textContent="Enter a name.";
+  if(!/^[6-9]\d{9}$/.test(m))return e.textContent="Enter a valid 10-digit mobile number.";
+  if(m===me.phone)return e.textContent="That’s your own number.";
+  const {error}=await sb.from("contacts").insert({name:n,phone:m});
+  if(error)return e.textContent=error.code==="23505"?"That number is already saved.":error.message;
+  $("asheet").classList.remove("on");await load();toast(n+" added")};
+$("mename").onchange=async()=>{const v=$("mename").value.trim();
+  if(!v)return draw();
+  const {error}=await sb.from("profiles").update({name:v}).eq("id",uid);
+  if(error)return toast(error.message);
+  me.name=v;draw();toast("Name updated")};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(me.phone);toast("Number copied")}catch(e){toast("Couldn’t copy. Select the number instead")}};
+$("meb").onclick=()=>show("prof");
+$("eye").onclick=()=>{shown=!shown;draw()};
+document.querySelector(".actions").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  const a=b.dataset.a;
+  if(a==="num")openPay({n:"",num:true});
+  else toast(a==="scan"?"Scanner isn’t available yet":a==="bank"?"Bank transfer isn’t available yet":"Bill payments aren’t available yet")};
+$("nav").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
+</script>
+</body>
+</html>
