@@ -117,7 +117,6 @@ nav button.on{color:var(--ink);background:var(--bg)}
       <button class="add" id="copy">Copy number</button></div>
     <p class="empty" style="padding-top:0">Share this number so people can pay you. Every user has a different 10-digit number.</p>
     <div class="row"><div class="grow"><small>Email</small><b id="em" style="overflow-wrap:anywhere"></b></div></div>
-    <div class="row"><div class="grow"><small>xipay ID</small><b id="xid"></b></div></div>
     <div class="row"><div class="grow"><small>People saved</small><b id="cnt"></b></div></div>
     <button class="cta" id="logout" style="margin-top:20px">Log out</button>
   </section>
@@ -190,7 +189,7 @@ function draw(){
   $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";
   $("meb").textContent=$("pav2").textContent=c;
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
-  $("xid").textContent=me.phone+"@xipay";$("em").textContent=email;$("cnt").textContent=people.length;
+  $("em").textContent=email;$("cnt").textContent=people.length;
   if(document.activeElement!==$("mename"))$("mename").value=me.name;
   $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)">+</span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${ini(p.name)}</span>${esc(p.name)}</button>`).join("");
   $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
