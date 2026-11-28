@@ -183,7 +183,7 @@ function row(t){return `<div class="row"><div class="avatar" style="background:$
 function draw(){
   if(!me)return;
   const c=me.name[0].toUpperCase();
-  $("bal").textContent=shown?fmt(me.balance):"₹ ••••";$("eye").textContent=shown?"Hide":"Show";
+  $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";
   $("meb").textContent=$("pav2").textContent=c;
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
   $("xid").textContent=me.phone+"@xipay";$("em").textContent=email;$("cnt").textContent=people.length;
