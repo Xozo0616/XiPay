@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -68,6 +67,12 @@ nav button.on{color:var(--ink);background:var(--bg)}
 .ok .sum{color:var(--mute);font-size:14px}
 .toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;z-index:9;display:none;max-width:90%}
 .fld{width:100%;margin:0 0 8px;text-align:left}
+.qrcard{background:#fff;border-radius:24px;padding:14px;width:220px;margin:0 auto 12px}
+.qrcard svg{display:block;width:100%;height:auto}
+.vidwrap{position:relative;border-radius:24px;overflow:hidden;background:#000;aspect-ratio:1;width:100%;margin-bottom:12px}
+.vidwrap video{width:100%;height:100%;object-fit:cover}
+.frame{position:absolute;inset:18%;border:3px solid var(--mint);border-radius:20px;pointer-events:none}
+label.cta{display:block;text-align:center}
 </style>
 </head>
 <body>
@@ -115,10 +120,21 @@ nav button.on{color:var(--ink);background:var(--bg)}
     <div class="bal" style="margin-top:14px"><small>Your Xac Number</small>
       <div class="amt" style="font-size:30px;letter-spacing:-1px"><span id="mynum"></span></div>
       <button class="add" id="copy">Copy number</button></div>
-    <p class="empty" style="padding-top:0">Share this number so people can pay you. Every user has a different 10-digit number.</p>
+    <h2>Your QR code</h2>
+    <div class="qrcard" id="myqr" role="img" aria-label="Your xipay QR code"></div>
+    <p class="empty" style="padding-top:0">Let people scan this QR code, or share your number, to get paid. Every user has a different 10-digit number.</p>
     <div class="row"><div class="grow"><small>Email</small><b id="em" style="overflow-wrap:anywhere"></b></div></div>
     <div class="row"><div class="grow"><small>People saved</small><b id="cnt"></b></div></div>
     <button class="cta" id="logout" style="margin-top:20px">Log out</button>
+  </section>
+
+  <section class="view" id="scan">
+    <button class="back" id="sback">← Back</button>
+    <h1 class="logo" style="font-size:24px;margin-bottom:12px">Scan &amp; pay</h1>
+    <div class="vidwrap"><video id="vid" playsinline muted></video><div class="frame"></div></div>
+    <div class="err" id="serr"></div>
+    <p class="empty" style="text-align:center;padding-top:0">Point the camera at a xipay QR code.</p>
+    <label class="cta">Upload QR image<input type="file" id="sfile" accept="image/*" hidden></label>
   </section>
 
   <section class="view" id="pay">
@@ -161,6 +177,8 @@ nav button.on{color:var(--ink);background:var(--bg)}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 <script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -178,7 +196,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const ini=s=>esc(([...String(s)][0]||"?").toUpperCase());
 const dt=x=>{const d=new Date(x);return d.toDateString()===new Date().toDateString()?"Today "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString([],{day:"numeric",month:"short"})};
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2600)}
-function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===id));
+function show(id){if(id!=="scan")stopScan();document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===id));
   const nv=["home","hist","prof"].includes(id);$("nav").style.display=nv?"flex":"none";
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===id));
   if(nv)draw()}
@@ -189,6 +207,7 @@ function draw(){
   $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";
   $("meb").textContent=$("pav2").textContent=c;
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
+  if(window.qrcode)$("myqr").innerHTML=qrSvg("xipay:"+me.phone);
   $("em").textContent=email;$("cnt").textContent=people.length;
   if(document.activeElement!==$("mename"))$("mename").value=me.name;
   $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)">+</span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${ini(p.name)}</span>${esc(p.name)}</button>`).join("");
@@ -230,6 +249,43 @@ $("lsend").onclick=async()=>{
     $("lpw").value="";
   }catch(x){e.textContent=x.message}finally{b.disabled=false}};
 $("logout").onclick=()=>sb.auth.signOut();
+
+/* QR: generate + scan */
+function qrSvg(t){const q=qrcode(0,"M");q.addData(t);q.make();const n=q.getModuleCount();let d="";
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+4} ${r+4}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n+8} ${n+8}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0E2A2B"/></svg>`}
+let stream=null,scanning=false,det=null;
+const cv=document.createElement("canvas");
+function parseQR(t){t=String(t).trim();const m=/^xipay:([6-9]\d{9})$/.exec(t)||/^([6-9]\d{9})$/.exec(t);return m&&m[1]}
+function qrFound(t){const p=parseQR(t);
+  if(!p){$("serr").textContent="That isn’t a xipay QR code.";return false}
+  if(p===me.phone){$("serr").textContent="That’s your own QR code.";return false}
+  stopScan();const c=people.find(x=>x.phone===p);
+  openPay({n:c?c.name:"+91 "+p,phone:p});return true}
+async function decode(src,w,h){
+  if(window.BarcodeDetector){try{det=det||new BarcodeDetector({formats:["qr_code"]});const r=await det.detect(src);if(r[0])return r[0].rawValue}catch(e){}}
+  if(window.jsQR){const s=Math.min(1,800/Math.max(w,h)),cw=Math.round(w*s),ch2=Math.round(h*s);
+    cv.width=cw;cv.height=ch2;const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(src,0,0,cw,ch2);
+    const r=jsQR(x.getImageData(0,0,cw,ch2).data,cw,ch2);return r&&r.data}
+  return null}
+function stopScan(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$("vid");if(v)v.srcObject=null}
+async function startScan(){
+  $("serr").textContent="";show("scan");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("serr").textContent="Camera not available. Upload a QR image instead.";return}
+  let s;try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}})}
+  catch(e){$("serr").textContent="Camera blocked. Allow camera access or upload a QR image.";return}
+  if(!$("scan").classList.contains("on")){s.getTracks().forEach(t=>t.stop());return}
+  stream=s;const v=$("vid");v.srcObject=s;try{await v.play()}catch(e){}
+  scanning=true;
+  const tick=async()=>{if(!scanning)return;
+    if(v.videoWidth){const t=await decode(v,v.videoWidth,v.videoHeight);if(t&&scanning&&qrFound(t))return}
+    if(scanning)setTimeout(tick,150)};
+  tick()}
+$("sback").onclick=()=>show("home");
+$("sfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const b=await createImageBitmap(f);const t=await decode(b,b.width,b.height);
+    if(!t)$("serr").textContent="No QR code found in that image.";else $("serr").textContent="",qrFound(t)}
+  catch(x){$("serr").textContent="Couldn’t read that image."}};
 
 /* pay */
 function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k}</button>`).join("");
@@ -303,7 +359,8 @@ $("eye").onclick=()=>{shown=!shown;draw()};
 document.querySelector(".actions").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   const a=b.dataset.a;
   if(a==="num")openPay({n:"",num:true});
-  else toast(a==="scan"?"Scanner isn’t available yet":a==="bank"?"Bank transfer isn’t available yet":"Bill payments aren’t available yet")};
+  else if(a==="scan")startScan();
+  else toast(a==="bank"?"Bank transfer isn’t available yet":"Bill payments aren’t available yet")};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
 </script>
 </body>
