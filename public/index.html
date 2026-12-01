@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -67,9 +68,6 @@ nav button.on{color:var(--ink);background:var(--bg)}
 .ok .sum{color:var(--mute);font-size:14px}
 .toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;z-index:9;display:none;max-width:90%}
 .fld{width:100%;margin:0 0 8px;text-align:left}
-.avatar{overflow:hidden}
-.avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.arow{display:none;text-align:left;border-bottom:0;padding:4px 0 10px}
 </style>
 </head>
 <body>
@@ -112,9 +110,7 @@ nav button.on{color:var(--ink);background:var(--bg)}
 
   <section class="view" id="prof">
     <div class="top"><h1 class="logo">Profile</h1></div>
-    <div class="payee"><button class="avatar" id="pav2" style="width:88px;height:88px;font-size:34px;background:#3DDC97" aria-label="Change profile photo"></button>
-      <input type="file" id="pfile" accept="image/*" hidden>
-      <div style="display:flex;gap:16px"><button class="back" id="pchg" style="margin:0">Change photo</button><button class="back" id="prem" style="margin:0" hidden>Remove</button></div>
+    <div class="payee"><div class="avatar" id="pav2" style="width:88px;height:88px;font-size:34px;background:#3DDC97"></div>
       <input id="mename" maxlength="16" aria-label="Your name"></div>
     <div class="bal" style="margin-top:14px"><small>Your Xac Number</small>
       <div class="amt" style="font-size:30px;letter-spacing:-1px"><span id="mynum"></span></div>
@@ -145,7 +141,6 @@ nav button.on{color:var(--ink);background:var(--bg)}
 
   <div class="sheet" id="asheet" role="dialog" aria-label="Add person"><div>
     <h2>Add person</h2>
-    <div class="row arow" id="apv"><div class="avatar" id="apav"></div><div class="grow"><b id="apn"></b><small id="aps"></small></div></div>
     <input class="note" id="aname" maxlength="16" placeholder="Name">
     <input class="note" id="anum" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">
     <div class="err" id="aerr"></div>
@@ -180,7 +175,6 @@ function playClink(){try{clink.muted=false;clink.currentTime=0;const r=clink.pla
 const fmt=n=>"ξ"+Number(n).toLocaleString("en-IN");
 const col=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return pal[h%pal.length]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const avi=(n,img)=>img?`<img src="${esc(img)}" alt="">`:ini(n);
 const ini=s=>esc(([...String(s)][0]||"?").toUpperCase());
 const dt=x=>{const d=new Date(x);return d.toDateString()===new Date().toDateString()?"Today "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString([],{day:"numeric",month:"short"})};
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2600)}
@@ -191,24 +185,23 @@ function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.togg
 function row(t){return `<div class="row"><div class="avatar" style="background:${col(t.other_name)}">${ini(t.other_name)}</div><div class="grow"><b>${esc(t.other_name)}</b><small>${dt(t.created_at)}${t.note?" · "+esc(t.note):""}</small></div><span class="v ${t.kind}">${t.kind==="out"?"−":"+"}${fmt(t.amount)}</span></div>`}
 function draw(){
   if(!me)return;
+  const c=me.name[0].toUpperCase();
   $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";
-  $("meb").innerHTML=$("pav2").innerHTML=avi(me.name,me.avatar);$("prem").hidden=!me.avatar;
+  $("meb").textContent=$("pav2").textContent=c;
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
   $("em").textContent=email;$("cnt").textContent=people.length;
   if(document.activeElement!==$("mename"))$("mename").value=me.name;
-  $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)">+</span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${avi(p.name,p.avatar)}</span>${esc(p.name)}</button>`).join("");
+  $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)">+</span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${ini(p.name)}</span>${esc(p.name)}</button>`).join("");
   $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
   $("all").innerHTML=tx.map(row).join("")||'<p class="empty">No payments yet.</p>';
 }
 async function load(){
-  const [p,c,t,cp]=await Promise.all([
-    sb.from("profiles").select("name,phone,balance,has_pin,avatar").eq("id",uid).single(),
+  const [p,c,t]=await Promise.all([
+    sb.from("profiles").select("name,phone,balance,has_pin").eq("id",uid).single(),
     sb.from("contacts").select("id,name,phone").order("created_at"),
-    sb.from("transactions").select("other_name,amount,kind,note,created_at").order("created_at",{ascending:false}).limit(100),
-    sb.rpc("my_contact_profiles")]);
+    sb.from("transactions").select("other_name,amount,kind,note,created_at").order("created_at",{ascending:false}).limit(100)]);
   if(p.error)return toast("Couldn’t load your account: "+p.error.message);
-  const pm={};(cp.data||[]).forEach(x=>pm[x.phone]=x);
-  me=p.data;people=(c.data||[]).map(x=>({...x,avatar:(pm[x.phone]||{}).avatar||null}));tx=t.data||[];draw()}
+  me=p.data;people=c.data||[];tx=t.data||[];draw()}
 async function start(){
   await load();
   if(ch)sb.removeChannel(ch);
@@ -242,14 +235,8 @@ $("logout").onclick=()=>sb.auth.signOut();
 function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k}</button>`).join("");
   el.onclick=e=>{const k=e.target.closest("button");if(k&&k.dataset.k)fn(k.dataset.k)}}
 function openPay(t){to=t;amt="";$("err").textContent="";$("memo").value="";
-  lk++;setPayee(t.num?null:{name:t.n,avatar:t.img});
+  $("pav").innerHTML=t.num?"#":ini(t.n);$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
   $("pnum").hidden=!t.num;$("pnum").value="";upd();show("pay")}
-function setPayee(p){$("pav").innerHTML=p?avi(p.name,p.avatar):"#";$("pav").style.background=p?col(p.name):"var(--card)";$("pname").textContent=p?p.name:"Pay to mobile number"}
-let lk=0;
-$("pnum").oninput=async()=>{const n=$("pnum").value.replace(/\D/g,"");$("pnum").value=n;const t=++lk;
-  if(!/^[6-9]\d{9}$/.test(n))return setPayee(null);
-  const {data}=await sb.rpc("lookup_phone",{p_phone:n});if(t!==lk)return;
-  setPayee(data&&data[0]||null)};
 function upd(){$("disp").textContent="ξ"+(amt||"0");$("go").disabled=!(+amt>0)}
 keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
   if(k==="⌫")amt=amt.slice(0,-1);
@@ -295,16 +282,8 @@ $("back").onclick=()=>show("home");
 
 /* people, profile, nav */
 $("people").onclick=e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.add){$("aname").value="";$("anum").value="";$("aerr").textContent="";$("apv").style.display="none";$("asheet").classList.add("on")}
-  else{const p=people[b.dataset.i];openPay({n:p.name,phone:p.phone,img:p.avatar})}};
-let ak=0;
-$("anum").oninput=async()=>{const n=$("anum").value.replace(/\D/g,"");$("anum").value=n;const t=++ak,v=$("apv");
-  if(!/^[6-9]\d{9}$/.test(n)){v.style.display="none";return}
-  const {data}=await sb.rpc("lookup_phone",{p_phone:n});if(t!==ak)return;
-  const p=data&&data[0];v.style.display="flex";
-  $("apav").innerHTML=p?avi(p.name,p.avatar):"?";$("apav").style.background=p?col(p.name):"var(--card)";
-  $("apn").textContent=p?p.name:"Not on xipay";$("aps").textContent=p?"xipay user · +91 "+n:"No account with this number";
-  if(p&&!$("aname").value.trim())$("aname").value=p.name};
+  if(b.dataset.add){$("aname").value="";$("anum").value="";$("aerr").textContent="";$("asheet").classList.add("on")}
+  else{const p=people[b.dataset.i];openPay({n:p.name,phone:p.phone})}};
 $("acancel").onclick=()=>$("asheet").classList.remove("on");
 $("asave").onclick=async()=>{const n=$("aname").value.trim(),m=$("anum").value,e=$("aerr");
   if(!n)return e.textContent="Enter a name.";
@@ -319,16 +298,6 @@ $("mename").onchange=async()=>{const v=$("mename").value.trim();
   if(error)return toast(error.message);
   me.name=v;draw();toast("Name updated")};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(me.phone);toast("Number copied")}catch(e){toast("Couldn’t copy. Select the number instead")}};
-function cropImg(file,size=160){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
-  img.onload=()=>{const s=Math.min(img.width,img.height),c=document.createElement("canvas");c.width=c.height=size;
-    c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,size,size);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};
-  img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("That file isn’t a photo"))};img.src=u})}
-async function setAvatar(v){const {error}=await sb.from("profiles").update({avatar:v}).eq("id",uid);
-  if(error)return toast(error.message);me.avatar=v;draw();toast(v?"Photo updated":"Photo removed")}
-$("pav2").onclick=$("pchg").onclick=()=>$("pfile").click();
-$("pfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{await setAvatar(await cropImg(f))}catch(x){toast(x.message)}};
-$("prem").onclick=()=>setAvatar(null);
 $("meb").onclick=()=>show("prof");
 $("eye").onclick=()=>{shown=!shown;draw()};
 document.querySelector(".actions").onclick=e=>{const b=e.target.closest("button");if(!b)return;
