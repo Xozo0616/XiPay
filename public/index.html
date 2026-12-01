@@ -73,6 +73,7 @@ nav button.on{color:var(--ink);background:var(--bg)}
 .vidwrap video{width:100%;height:100%;object-fit:cover}
 .frame{position:absolute;inset:18%;border:3px solid var(--mint);border-radius:20px;pointer-events:none}
 label.cta{display:block;text-align:center}
+.qrtoggle{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -120,7 +121,7 @@ label.cta{display:block;text-align:center}
     <div class="bal" style="margin-top:14px"><small>Your Xac Number</small>
       <div class="amt" style="font-size:30px;letter-spacing:-1px"><span id="mynum"></span></div>
       <button class="add" id="copy">Copy number</button></div>
-    <h2>Your QR code</h2>
+    <div class="top" style="margin-bottom:12px"><h2 style="margin:0">Your QR code</h2><button class="qrtoggle" id="qrtoggle">Hide</button></div>
     <div class="qrcard" id="myqr" role="img" aria-label="Your xipay QR code"></div>
     <p class="empty" style="padding-top:0">Let people scan this QR code, or share your number, to get paid. Every user has a different 10-digit number.</p>
     <div class="row"><div class="grow"><small>Email</small><b id="em" style="overflow-wrap:anywhere"></b></div></div>
@@ -187,6 +188,7 @@ if(!cfg||!cfg.url||!cfg.key||!window.supabase){document.body.innerHTML='<p style
 const sb=supabase.createClient(cfg.url,cfg.key);
 const pal=["#3DDC97","#F5B942","#8FB8F5","#F29BB5","#B6E36B","#C4A7F5","#F5A77A","#7FD6D0"];
 let me=null,uid=null,email="",people=[],tx=[],shown=false,to=null,amt="",pin="",pin1="",ch=null,busy=false,mode="in";
+let qrShown=true;try{qrShown=localStorage.getItem("xipay_qr")!=="0"}catch(e){}
 const clink=new Audio("sound_clink.mp3");clink.preload="auto";
 function unlockSound(){clink.muted=true;const r=clink.play();if(r)r.then(()=>{clink.pause();clink.currentTime=0;clink.muted=false}).catch(()=>{clink.muted=false})}
 function playClink(){try{clink.muted=false;clink.currentTime=0;const r=clink.play();if(r)r.catch(()=>{})}catch(e){}}
@@ -207,7 +209,8 @@ function draw(){
   $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";
   $("meb").textContent=$("pav2").textContent=c;
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
-  if(window.qrcode)$("myqr").innerHTML=qrSvg("xipay:"+me.phone);
+  $("myqr").hidden=!qrShown;$("qrtoggle").textContent=qrShown?"Hide":"Show";
+  $("myqr").innerHTML=qrShown&&window.qrcode?qrSvg("xipay:"+me.phone):"";
   $("em").textContent=email;$("cnt").textContent=people.length;
   if(document.activeElement!==$("mename"))$("mename").value=me.name;
   $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)">+</span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${ini(p.name)}</span>${esc(p.name)}</button>`).join("");
@@ -354,6 +357,7 @@ $("mename").onchange=async()=>{const v=$("mename").value.trim();
   if(error)return toast(error.message);
   me.name=v;draw();toast("Name updated")};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(me.phone);toast("Number copied")}catch(e){toast("Couldn’t copy. Select the number instead")}};
+$("qrtoggle").onclick=()=>{qrShown=!qrShown;try{localStorage.setItem("xipay_qr",qrShown?"1":"0")}catch(e){}draw()};
 $("meb").onclick=()=>show("prof");
 $("eye").onclick=()=>{shown=!shown;draw()};
 document.querySelector(".actions").onclick=e=>{const b=e.target.closest("button");if(!b)return;
