@@ -92,6 +92,8 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
 .pad button svg{width:28px;height:28px;vertical-align:middle}
 .tick svg{width:52px;height:52px;stroke-width:3}
 .payee .avatar svg{width:30px;height:30px}
+#dbio:not([hidden]),#pbio:not([hidden]){display:inline-flex}
+#dbio[hidden],#pbio[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -146,6 +148,7 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <p class="empty" style="padding-top:0">Let people scan this QR code, or share your number, to get paid. Every user has a different 10-digit number.</p>
     <div class="row"><div class="grow"><small>Email</small><b id="em" style="overflow-wrap:anywhere"></b></div></div>
     <div class="row"><div class="grow"><small>People saved</small><b id="cnt"></b></div></div>
+    <div class="row" id="bior" hidden><div class="grow"><small>Fingerprint payments</small><b id="biost"></b></div><button class="qrtoggle" id="biot" hidden>Turn off</button></div>
     <button class="cta" id="logout" style="margin-top:20px">Log out</button>
   </section>
 
@@ -200,6 +203,7 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <h1 id="dmain" style="font-size:34px;font-weight:800;letter-spacing:-1px"></h1>
     <p id="dto"></p>
     <p class="sum" id="dsum"></p>
+    <button class="qrtoggle" id="dbio" hidden style="align-items:center;gap:8px;margin-top:14px"><i data-lucide="fingerprint"></i>Use fingerprint for next payments</button>
     <button class="cta" id="fin" style="margin-top:24px">Done</button>
   </section>
 
@@ -234,6 +238,7 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <p id="sheetamt" style="color:var(--mute)"></p>
     <div class="dots" id="dots"></div>
     <div class="err" id="perr"></div>
+    <button class="qrtoggle" id="pbio" hidden style="align-items:center;gap:8px;margin:0 auto 10px"><i data-lucide="fingerprint"></i>Use fingerprint</button>
     <div class="pad" id="ppad"></div>
     <button class="back" id="pcancel" style="margin:0">Cancel</button>
   </div></div>
@@ -286,6 +291,7 @@ function draw(){
   $("myqr").hidden=!qrShown;$("qrtoggle").textContent=qrShown?"Hide":"Show";
   $("myqr").innerHTML=qrShown&&window.qrcode?qrSvg("xipay:"+me.phone):"";
   $("em").textContent=email;$("cnt").textContent=people.length;
+  $("bior").hidden=!bioOk;$("biost").textContent=bioOn?"On":"Off. Turn on after your next payment";$("biot").hidden=!bioOn;
   if(document.activeElement!==$("mename"))$("mename").value=me.name;
   $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)"><i data-lucide="plus"></i></span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${face(p.name,p.pic)}</span>${esc(p.name)}</button>`).join("");
   $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
@@ -304,6 +310,7 @@ async function load(){
   me=p.data;people=(c.data||[]).map(x=>({...x,pic:pm[x.phone]&&pm[x.phone].avatar_path}));tx=t.data||[];banks=bk.data||[];draw()}
 async function start(){
   await load();
+  await bioReady;bioOn=bioOk&&!!(await bget(uid).catch(()=>null));draw();
   if(ch)sb.removeChannel(ch);
   ch=sb.channel("tx-"+uid).on("postgres_changes",{event:"INSERT",schema:"public",table:"transactions",filter:"user_id=eq."+uid},()=>load()).subscribe();
   show("home")}
@@ -311,6 +318,37 @@ sb.auth.onAuthStateChange((ev,s)=>{
   if(s&&s.user){if(uid!==s.user.id){uid=s.user.id;email=s.user.email;setTimeout(start,0)}}
   else{uid=null;me=null;people=[];tx=[];shown=false;if(ch){sb.removeChannel(ch);ch=null}show("login")}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&uid)load()});
+
+/* fingerprint: WebAuthn check + PIN encrypted with a non-extractable AES key */
+let bioOk=false,bioOn=false,lastPin="";
+const bioReady=(async()=>{try{bioOk=!!(window.PublicKeyCredential&&window.isSecureContext&&crypto.subtle&&window.indexedDB&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){}})();
+const bdb=()=>new Promise((res,rej)=>{const r=indexedDB.open("xipay_bio",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const bget=async k=>{const d=await bdb();return new Promise((res,rej)=>{const r=d.transaction("k").objectStore("k").get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
+const bput=async(k,v)=>{const d=await bdb();return new Promise((res,rej)=>{const r=d.transaction("k","readwrite").objectStore("k").put(v,k);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})};
+const bdel=async k=>{const d=await bdb();return new Promise((res,rej)=>{const r=d.transaction("k","readwrite").objectStore("k").delete(k);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function bioEnable(p){
+  const cred=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"xipay"},
+    user:{id:new TextEncoder().encode(uid),name:email,displayName:me.name},
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},timeout:60000}});
+  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),iv=rnd(12);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(p));
+  await bput(uid,{cid:cred.rawId,key,iv,ct})}
+async function bioPin(){
+  const r=await bget(uid);if(!r)return null;
+  await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:"public-key",id:r.cid}],userVerification:"required",timeout:60000}});
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:r.iv},r.key,r.ct))}
+async function tryBio(){
+  if(busy||!bioOn)return;
+  try{const p=await bioPin();
+    if(p&&/^\d{4}$/.test(p)&&$("sheet").classList.contains("on")){pin=p;dots();submitPin(true)}}
+  catch(e){/* cancelled: user can type the PIN */}}
+$("pbio").onclick=tryBio;
+$("dbio").onclick=async()=>{
+  try{await bioEnable(lastPin);bioOn=true;lastPin="";$("dbio").hidden=true;draw();toast("Fingerprint turned on")}
+  catch(e){toast("Couldn’t set up fingerprint")}};
+$("biot").onclick=async()=>{try{await bdel(uid)}catch(e){}bioOn=false;draw();toast("Fingerprint turned off")};
 
 /* auth */
 $("lmode").onclick=()=>{mode=mode==="in"?"up":"in";$("lname").hidden=mode==="in";$("lsend").textContent=mode==="in"?"Log in":"Create account";$("lmode").textContent=mode==="in"?"New here? Create account":"Have an account? Log in";$("lerr").textContent=""};
@@ -329,7 +367,7 @@ $("lsend").onclick=async()=>{
     }else{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw error}
     $("lpw").value="";
   }catch(x){e.textContent=x.message}finally{b.disabled=false}};
-$("logout").onclick=()=>sb.auth.signOut();
+$("logout").onclick=()=>{lastPin="";sb.auth.signOut()};
 
 /* QR: generate + scan */
 function qrSvg(t){const q=qrcode(0,"M");q.addData(t);q.make();const n=q.getModuleCount();let d="";
@@ -389,14 +427,15 @@ $("go").onclick=()=>{
   if(to.sv==="wd"){if(+amt>Number(me.savings||0))return $("err").textContent="Not enough in savings."}else if(+amt>me.balance)return $("err").textContent="Not enough balance.";
   pin="";pin1="";dots();$("perr").textContent="";
   $("ptitle").textContent=me.has_pin?"Enter xipay PIN":"Create a 4-digit PIN";
-  $("sheetamt").textContent=to.sv==="add"?"Adding "+fmt(+amt)+" to savings":to.sv==="wd"?"Withdrawing "+fmt(+amt)+" from savings":"Paying "+fmt(+amt)+" to "+(to.n||to.phone);$("sheet").classList.add("on")};
+  $("sheetamt").textContent=to.sv==="add"?"Adding "+fmt(+amt)+" to savings":to.sv==="wd"?"Withdrawing "+fmt(+amt)+" from savings":"Paying "+fmt(+amt)+" to "+(to.n||to.phone);$("sheet").classList.add("on");
+  const bo=bioOn&&me.has_pin;$("pbio").hidden=!bo;if(bo)setTimeout(tryBio,250)};
 function dots(){$("dots").innerHTML=[0,1,2,3].map(i=>`<i class="${i<pin.length?"f":""}"></i>`).join("")}
 keypad($("ppad"),[1,2,3,4,5,6,7,8,9,"",0,"⌫"],k=>{
   if(busy)return;
   if(k==="⌫")pin=pin.slice(0,-1);else if(k!==""&&pin.length<4)pin+=k;
   dots();if(pin.length===4)setTimeout(submitPin,200)});
 $("pcancel").onclick=()=>$("sheet").classList.remove("on");
-async function submitPin(){
+async function submitPin(viaBio){
   if(busy)return;busy=true;const perr=$("perr");
   try{
     if(!me.has_pin){
@@ -407,15 +446,16 @@ async function submitPin(){
       me.has_pin=true}
     const a=+amt,name=to.n||"+91 "+to.phone;
     const {data,error}=to.sv?await sb.rpc(to.sv==="add"?"savings_deposit":"savings_withdraw",{p_amount:a,p_pin:pin}):to.bank?await sb.rpc("send_to_bank",{p_account_id:to.bank,p_amount:a,p_pin:pin}):await sb.rpc("send_money",{p_phone:to.phone,p_amount:a,p_note:$("memo").value.trim().slice(0,30),p_pin:pin});
-    if(error||data.error){perr.textContent=error?error.message:data.error;pin="";dots();return}
-    $("sheet").classList.remove("on");await load();
+    if(error||data.error){const m=error?error.message:data.error;perr.textContent=m;pin="";dots();
+      if(viaBio&&m==="Wrong PIN"){try{await bdel(uid)}catch(e){}bioOn=false;$("pbio").hidden=true;draw()}return}
+    const okPin=pin;$("sheet").classList.remove("on");await load();lastPin=viaBio?"":okPin;$("dbio").hidden=!(bioOk&&!bioOn);
     $("dmain").textContent=fmt(a)+(to.sv==="add"?" saved":to.sv==="wd"?" withdrawn":to.bank?" sent to bank":" sent");$("dto").textContent=to.sv==="add"?"to your savings account":to.sv==="wd"?"to your wallet":"to "+name;
     $("dsum").textContent="Txn ID XP"+String(data.txn).slice(0,8).toUpperCase()+" · Balance "+fmt(data.balance);
     playClink();
     if(data.bonus>0)setTimeout(()=>toast("Referral bonus "+fmt(data.bonus)+" added!"),800);
     show("done")
   }catch(x){perr.textContent="Network error. Try again.";pin="";dots()}finally{busy=false}}
-$("fin").onclick=()=>show("home");
+$("fin").onclick=()=>{lastPin="";show("home")};
 $("back").onclick=()=>show("home");
 
 /* people, profile, nav */
