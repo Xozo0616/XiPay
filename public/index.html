@@ -83,6 +83,7 @@ nav button.on{color:var(--ink);background:var(--bg)}
 .frame{position:absolute;inset:18%;border:3px solid var(--mint);border-radius:20px;pointer-events:none}
 label.cta{display:block;text-align:center}
 .qrtoggle{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.bal .add[disabled]{opacity:.5}
 </style>
 </head>
 <body>
@@ -110,7 +111,7 @@ label.cta{display:block;text-align:center}
       <button data-a="scan"><span class="ic">▣</span>Scan &amp; pay</button>
       <button data-a="num"><span class="ic">☎</span>To number</button>
       <button data-a="bank"><span class="ic">⌂</span>To bank</button>
-      <button data-a="bill"><span class="ic">⚡</span>Bills</button>
+      <button data-a="rew"><span class="ic">★</span>Rewards</button>
     </div>
     <h2>Pay people</h2>
     <div class="people" id="people"></div>
@@ -145,6 +146,22 @@ label.cta{display:block;text-align:center}
     <div class="err" id="serr"></div>
     <p class="empty" style="text-align:center;padding-top:0">Point the camera at a xipay QR code.</p>
     <label class="cta">Upload QR image<input type="file" id="sfile" accept="image/*" hidden></label>
+  </section>
+
+  <section class="view" id="rew">
+    <button class="back" id="rback">← Back</button>
+    <h1 class="logo" style="font-size:24px;margin-bottom:12px">Rewards</h1>
+    <div class="bal"><small>Daily reward</small>
+      <div class="amt" style="font-size:30px;letter-spacing:-1px"><span id="rstreak"></span></div>
+      <button class="add" id="rclaim">Claim today’s reward</button></div>
+    <h2>Invite friends, get ξ50</h2>
+    <p class="empty" style="padding-top:0">Share your code. When a friend joins with it and sends their first payment of ξ10 or more, you both get ξ50.</p>
+    <div class="row"><div class="grow"><small>Your code</small><b id="rcode" style="letter-spacing:3px"></b></div><button class="qrtoggle" id="rcopy">Copy</button></div>
+    <div id="rinbox" style="margin-top:16px">
+      <input class="note" id="rin" maxlength="6" placeholder="Got a friend’s code?" aria-label="Friend’s referral code" style="text-transform:uppercase">
+      <div class="err" id="rerr"></div>
+      <button class="cta" id="rapply">Apply code</button>
+    </div>
   </section>
 
   <section class="view" id="pay">
@@ -231,10 +248,11 @@ function draw(){
   $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)">+</span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${ini(p.name)}</span>${esc(p.name)}</button>`).join("");
   $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
   $("all").innerHTML=tx.map(row).join("")||'<p class="empty">No payments yet.</p>';
+  drawRew();
 }
 async function load(){
   const [p,c,t]=await Promise.all([
-    sb.from("profiles").select("name,phone,balance,has_pin").eq("id",uid).single(),
+    sb.from("profiles").select("name,phone,balance,has_pin,ref_code,referred_by,ref_paid,streak,last_claim").eq("id",uid).single(),
     sb.from("contacts").select("id,name,phone").order("created_at"),
     sb.from("transactions").select("other_name,amount,kind,note,created_at").order("created_at",{ascending:false}).limit(100)]);
   if(p.error)return toast("Couldn’t load your account: "+p.error.message);
@@ -349,6 +367,7 @@ async function submitPin(){
     $("dmain").textContent=fmt(a)+" sent";$("dto").textContent="to "+name;
     $("dsum").textContent="Txn ID XP"+String(data.txn).slice(0,8).toUpperCase()+" · Balance "+fmt(data.balance);
     playClink();
+    if(data.bonus>0)setTimeout(()=>toast("Referral bonus "+fmt(data.bonus)+" added!"),800);
     show("done")
   }catch(x){perr.textContent="Network error. Try again.";pin="";dots()}finally{busy=false}}
 $("fin").onclick=()=>show("home");
@@ -379,7 +398,27 @@ document.querySelector(".actions").onclick=e=>{const b=e.target.closest("button"
   const a=b.dataset.a;
   if(a==="num")openPay({n:"",num:true});
   else if(a==="scan")startScan();
-  else toast(a==="bank"?"Bank transfer isn’t available yet":"Bill payments aren’t available yet")};
+  else if(a==="rew")openRewards();
+  else toast("Bank transfer isn’t available yet")};
+/* rewards */
+const ist=d=>d.toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+function drawRew(){if(!me)return;
+  const t=ist(new Date()),y=ist(new Date(Date.now()-864e5)),done=me.last_claim===t,live=done||me.last_claim===y;
+  $("rstreak").textContent=live&&me.streak?"Day "+me.streak+" streak":"Start your streak";
+  $("rclaim").disabled=done;$("rclaim").textContent=done?"Come back tomorrow":"Claim today’s reward";
+  $("rcode").textContent=me.ref_code||"";$("rinbox").hidden=!!me.referred_by}
+function openRewards(){$("rerr").textContent="";drawRew();show("rew")}
+$("rback").onclick=()=>show("home");
+$("rclaim").onclick=async()=>{$("rclaim").disabled=true;
+  const {data,error}=await sb.rpc("claim_daily");
+  await load();
+  toast(error?error.message:fmt(data.amount)+" added. Day "+data.streak+" streak!")};
+$("rapply").onclick=async()=>{const c=$("rin").value.trim(),e=$("rerr");e.textContent="";
+  if(!c)return e.textContent="Enter a code.";
+  const {error}=await sb.rpc("redeem_referral",{p_code:c});
+  if(error)return e.textContent=error.message;
+  await load();toast("Code applied. Make your first payment to unlock ξ50")};
+$("rcopy").onclick=async()=>{try{await navigator.clipboard.writeText(me.ref_code);toast("Code copied")}catch(e){toast("Couldn’t copy. Select the code instead")}};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
 </script>
 </body>
