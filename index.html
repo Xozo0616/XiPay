@@ -223,6 +223,13 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <button class="back" id="acancel" style="margin-top:8px">Cancel</button>
   </div></div>
 
+  <div class="sheet" id="dbsheet" role="dialog" aria-label="Remove bank account"><div>
+    <h2>Remove bank account?</h2>
+    <p id="dsheetx" style="color:var(--mute);margin-bottom:16px"></p>
+    <button class="cta" id="dbyes" style="background:var(--out);color:#fff">Remove</button>
+    <button class="back" id="dbno" style="margin-top:8px">Cancel</button>
+  </div></div>
+
   <div class="sheet" id="bsheet" role="dialog" aria-label="Add bank account"><div>
     <h2>Add bank account</h2>
     <input class="note" id="bholder" maxlength="30" placeholder="Account holder name">
@@ -486,12 +493,21 @@ document.querySelector(".actions").onclick=e=>{const b=e.target.closest("button"
   else if(a==="rew")openRewards();
   else if(a==="bank")show("bank")};
 /* bank */
-function drawBank(){$("svbal").textContent=fmt(me.savings||0);$("banks").innerHTML=banks.map((b,i)=>`<button class="row" data-b="${i}" style="width:100%;text-align:left"><div class="avatar" style="background:var(--card);border:1px solid var(--line)"><i data-lucide="landmark"></i></div><div class="grow"><b>${esc(b.holder)}</b><small>A/c ••${esc(b.account.slice(-4))} · ${esc(b.ifsc)}</small></div></button>`).join("")||'<p class="empty">No bank accounts yet. Add one to move money out of your wallet.</p>'}
+function drawBank(){$("svbal").textContent=fmt(me.savings||0);$("banks").innerHTML=banks.map((b,i)=>`<div class="row"><button data-b="${i}" class="grow" style="display:flex;align-items:center;gap:12px;text-align:left"><span class="avatar" style="background:var(--card);border:1px solid var(--line)"><i data-lucide="landmark"></i></span><span style="min-width:0"><b>${esc(b.holder)}</b><small>A/c ••${esc(b.account.slice(-4))} · ${esc(b.ifsc)}</small></span></button><button class="qrtoggle" data-d="${i}" aria-label="Remove bank account"><i data-lucide="trash-2"></i></button></div>`).join("")||'<p class="empty">No bank accounts yet. Add one to move money out of your wallet.</p>'}
 $("svadd").onclick=()=>openPay({n:"Savings account",sv:"add"});
 $("svwd").onclick=()=>openPay({n:"Savings account",sv:"wd"});
 $("hsvb").onclick=()=>show("bank");
 $("bkback").onclick=()=>show("home");
-$("banks").onclick=e=>{const b=e.target.closest("button");if(!b)return;const a=banks[b.dataset.b];openPay({n:"Bank ••"+a.account.slice(-4),bank:a.id})};
+let delBank=null;
+$("banks").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.d){delBank=banks[b.dataset.d];$("dsheetx").textContent="A/c ••"+delBank.account.slice(-4)+" will be removed from your saved accounts.";$("dbsheet").classList.add("on");return}
+  const a=banks[b.dataset.b];openPay({n:"Bank ••"+a.account.slice(-4),bank:a.id})};
+$("dbno").onclick=()=>$("dbsheet").classList.remove("on");
+$("dbyes").onclick=async()=>{if(!delBank)return;
+  const {error}=await sb.from("bank_accounts").delete().eq("id",delBank.id);
+  $("dbsheet").classList.remove("on");
+  if(error)return toast(error.message);
+  delBank=null;await load();toast("Bank account removed")};
 $("bkadd").onclick=()=>{$("bholder").value=$("bacc").value=$("bifsc").value="";$("berr").textContent="";$("bsheet").classList.add("on")};
 $("bcancel").onclick=()=>$("bsheet").classList.remove("on");
 $("bsave").onclick=async()=>{const h=$("bholder").value.trim(),a=$("bacc").value.trim(),i=$("bifsc").value.trim().toUpperCase(),e=$("berr");
