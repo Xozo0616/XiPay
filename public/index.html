@@ -113,6 +113,7 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <div class="bal">
       <small>Wallet balance</small>
       <div class="amt"><span id="bal">ξ ••••</span><button class="eye" id="eye">Show</button></div>
+      <div style="display:flex;gap:10px"><button class="add" id="addm">Add money</button><button class="add" id="wd" style="background:rgba(255,255,255,.14);color:var(--on-brand)">Withdraw</button></div>
     </div>
     <div class="actions">
       <button data-a="scan"><span class="ic"><i data-lucide="scan-line"></i></span>Scan &amp; pay</button>
@@ -173,7 +174,7 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
 
   <section class="view" id="bank">
     <button class="back" id="bkback"><i data-lucide="arrow-left"></i>Back</button>
-    <h1 class="logo" style="font-size:24px;margin-bottom:12px">To bank</h1>
+    <h1 class="logo" id="bktitle" style="font-size:24px;margin-bottom:12px">To bank</h1>
     <div id="banks"></div>
     <button class="cta" id="bkadd" style="margin-top:16px">Add bank account</button>
   </section>
@@ -355,7 +356,7 @@ function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria
   el.onclick=e=>{const k=e.target.closest("button");if(k&&k.dataset.k)fn(k.dataset.k)}}
 function openPay(t){to=t;amt="";$("err").textContent="";$("memo").value="";
   $("pav").innerHTML=t.num?'<i data-lucide="phone"></i>':ini(t.n);icons();$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
-  $("pnum").hidden=!t.num;$("pnum").value="";upd();show("pay")}
+  $("pnum").hidden=!t.num;$("pnum").value="";$("go").textContent=t.add?"Add money":t.bank?"Withdraw":"Pay";upd();show("pay")}
 function upd(){$("disp").textContent="ξ"+(amt||"0");$("go").disabled=!(+amt>0)}
 keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
   if(k==="⌫")amt=amt.slice(0,-1);
@@ -368,10 +369,10 @@ $("go").onclick=()=>{
     if(!/^[6-9]\d{9}$/.test(n))return $("err").textContent="Enter a valid 10-digit mobile number.";
     if(n===me.phone)return $("err").textContent="You can’t pay yourself.";
     to.phone=n}
-  if(+amt>me.balance)return $("err").textContent="Not enough balance.";
+  if(!to.add&&+amt>me.balance)return $("err").textContent="Not enough balance.";
   pin="";pin1="";dots();$("perr").textContent="";
   $("ptitle").textContent=me.has_pin?"Enter xipay PIN":"Create a 4-digit PIN";
-  $("sheetamt").textContent="Paying "+fmt(+amt)+" to "+(to.n||to.phone);$("sheet").classList.add("on")};
+  $("sheetamt").textContent=to.add?"Adding "+fmt(+amt)+" from "+to.n:to.bank?"Withdrawing "+fmt(+amt)+" to "+to.n:"Paying "+fmt(+amt)+" to "+(to.n||to.phone);$("sheet").classList.add("on")};
 function dots(){$("dots").innerHTML=[0,1,2,3].map(i=>`<i class="${i<pin.length?"f":""}"></i>`).join("")}
 keypad($("ppad"),[1,2,3,4,5,6,7,8,9,"",0,"⌫"],k=>{
   if(busy)return;
@@ -388,10 +389,10 @@ async function submitPin(){
       if(r.error){perr.textContent=r.error.message;pin="";pin1="";dots();return}
       me.has_pin=true}
     const a=+amt,name=to.n||"+91 "+to.phone;
-    const {data,error}=to.bank?await sb.rpc("send_to_bank",{p_account_id:to.bank,p_amount:a,p_pin:pin}):await sb.rpc("send_money",{p_phone:to.phone,p_amount:a,p_note:$("memo").value.trim().slice(0,30),p_pin:pin});
+    const {data,error}=to.add?await sb.rpc("add_money",{p_account_id:to.bank,p_amount:a,p_pin:pin}):to.bank?await sb.rpc("send_to_bank",{p_account_id:to.bank,p_amount:a,p_pin:pin}):await sb.rpc("send_money",{p_phone:to.phone,p_amount:a,p_note:$("memo").value.trim().slice(0,30),p_pin:pin});
     if(error||data.error){perr.textContent=error?error.message:data.error;pin="";dots();return}
     $("sheet").classList.remove("on");await load();
-    $("dmain").textContent=fmt(a)+(to.bank?" sent to bank":" sent");$("dto").textContent="to "+name;
+    $("dmain").textContent=fmt(a)+(to.add?" added":to.bank?" withdrawn":" sent");$("dto").textContent=(to.add?"from ":"to ")+name;
     $("dsum").textContent="Txn ID XP"+String(data.txn).slice(0,8).toUpperCase()+" · Balance "+fmt(data.balance);
     playClink();
     if(data.bonus>0)setTimeout(()=>toast("Referral bonus "+fmt(data.bonus)+" added!"),800);
@@ -426,11 +427,15 @@ document.querySelector(".actions").onclick=e=>{const b=e.target.closest("button"
   if(a==="num")openPay({n:"",num:true});
   else if(a==="scan")startScan();
   else if(a==="rew")openRewards();
-  else if(a==="bank")show("bank")};
+  else if(a==="bank")openBanks("out")};
 /* bank */
-function drawBank(){$("banks").innerHTML=banks.map((b,i)=>`<button class="row" data-b="${i}" style="width:100%;text-align:left"><div class="avatar" style="background:var(--card);border:1px solid var(--line)"><i data-lucide="landmark"></i></div><div class="grow"><b>${esc(b.holder)}</b><small>A/c ••${esc(b.account.slice(-4))} · ${esc(b.ifsc)}</small></div></button>`).join("")||'<p class="empty">No bank accounts yet. Add one to move money out of your wallet.</p>'}
+function drawBank(){$("banks").innerHTML=banks.map((b,i)=>`<button class="row" data-b="${i}" style="width:100%;text-align:left"><div class="avatar" style="background:var(--card);border:1px solid var(--line)"><i data-lucide="landmark"></i></div><div class="grow"><b>${esc(b.holder)}</b><small>A/c ••${esc(b.account.slice(-4))} · ${esc(b.ifsc)}</small></div></button>`).join("")||'<p class="empty">No bank accounts yet. Add one to add or withdraw money.</p>'}
+let bankMode="out";
+function openBanks(m){bankMode=m;$("bktitle").textContent=m==="add"?"Add money from bank":m==="wd"?"Withdraw to bank":"To bank";show("bank")}
+$("addm").onclick=()=>openBanks("add");
+$("wd").onclick=()=>openBanks("wd");
 $("bkback").onclick=()=>show("home");
-$("banks").onclick=e=>{const b=e.target.closest("button");if(!b)return;const a=banks[b.dataset.b];openPay({n:"Bank ••"+a.account.slice(-4),bank:a.id})};
+$("banks").onclick=e=>{const b=e.target.closest("button");if(!b)return;const a=banks[b.dataset.b];openPay({n:"Bank ••"+a.account.slice(-4),bank:a.id,add:bankMode==="add"})};
 $("bkadd").onclick=()=>{$("bholder").value=$("bacc").value=$("bifsc").value="";$("berr").textContent="";$("bsheet").classList.add("on")};
 $("bcancel").onclick=()=>$("bsheet").classList.remove("on");
 $("bsave").onclick=async()=>{const h=$("bholder").value.trim(),a=$("bacc").value.trim(),i=$("bifsc").value.trim().toUpperCase(),e=$("berr");
