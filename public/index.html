@@ -29,6 +29,7 @@ h1,h2,h3,p{margin:0}
 .logo{font-weight:800;font-size:28px;letter-spacing:-1.5px}
 .logo i{font-style:normal;color:var(--mint);background:var(--brand);padding:0 6px 2px;border-radius:8px;margin-right:2px}
 .avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#0E2A2B;flex:none}
+.avatar{overflow:hidden;padding:0}.avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .bal{background:var(--brand);color:var(--on-brand);border-radius:28px 28px 28px 6px;padding:22px;margin-bottom:20px}
 .bal small{opacity:.7;font-size:14px}
 .bal .amt{font-size:42px;font-weight:800;letter-spacing:-2px;margin:4px 0 16px;display:flex;align-items:center;gap:12px}
@@ -128,14 +129,15 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
   </section>
 
   <section class="view" id="hist">
-    <div class="top"><h1 class="logo">History</h1></div>
+    <div class="top"><h1 class="logo">History</h1><button class="qrtoggle" id="hclear">Clear</button></div>
     <div id="all"></div>
   </section>
 
   <section class="view" id="prof">
     <div class="top"><h1 class="logo">Profile</h1></div>
     <div class="payee"><div class="avatar" id="pav2" style="width:88px;height:88px;font-size:34px;background:#3DDC97"></div>
-      <input id="mename" maxlength="16" aria-label="Your name"></div>
+      <input id="mename" maxlength="16" aria-label="Your name">
+      <div style="display:flex;gap:8px;margin-top:6px"><label class="qrtoggle" style="cursor:pointer">Change photo<input type="file" id="pfile" accept="image/*" hidden></label><button class="qrtoggle" id="prm" hidden>Remove</button></div></div>
     <div class="bal" style="margin-top:14px"><small>Your Xac Number</small>
       <div class="amt" style="font-size:30px;letter-spacing:-1px"><span id="mynum"></span></div>
       <button class="add" id="copy">Copy number</button></div>
@@ -201,6 +203,13 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <button class="cta" id="fin" style="margin-top:24px">Done</button>
   </section>
 
+  <div class="sheet" id="csheet" role="dialog" aria-label="Clear history"><div>
+    <h2>Clear history?</h2>
+    <p style="color:var(--mute);margin-bottom:16px">This removes all payments from your history. Your balance doesn’t change, and this can’t be undone.</p>
+    <button class="cta" id="cyes" style="background:var(--out);color:#fff">Clear history</button>
+    <button class="back" id="cno" style="margin-top:8px">Cancel</button>
+  </div></div>
+
   <div class="sheet" id="asheet" role="dialog" aria-label="Add person"><div>
     <h2>Add person</h2>
     <input class="note" id="aname" maxlength="16" placeholder="Name">
@@ -253,6 +262,8 @@ const fmt=n=>"ξ"+Number(n).toLocaleString("en-IN");
 const col=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return pal[h%pal.length]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ini=s=>esc(([...String(s)][0]||"?").toUpperCase());
+const pub=p=>sb.storage.from("avatars").getPublicUrl(p).data.publicUrl;
+const face=(n,p)=>p?`<img src="${esc(pub(p))}" alt="">`:ini(n);
 const dt=x=>{const d=new Date(x);return d.toDateString()===new Date().toDateString()?"Today "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString([],{day:"numeric",month:"short"})};
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2600)}
 let cur="login";
@@ -270,25 +281,27 @@ function draw(){
   if(!me)return;
   const c=me.name[0].toUpperCase();
   $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";$("hsv").textContent=shown?fmt(me.savings||0):"ξ ••••";
-  $("meb").textContent=$("pav2").textContent=c;
+  $("meb").innerHTML=$("pav2").innerHTML=face(me.name,me.avatar_path);$("prm").hidden=!me.avatar_path;
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
   $("myqr").hidden=!qrShown;$("qrtoggle").textContent=qrShown?"Hide":"Show";
   $("myqr").innerHTML=qrShown&&window.qrcode?qrSvg("xipay:"+me.phone):"";
   $("em").textContent=email;$("cnt").textContent=people.length;
   if(document.activeElement!==$("mename"))$("mename").value=me.name;
-  $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)"><i data-lucide="plus"></i></span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${ini(p.name)}</span>${esc(p.name)}</button>`).join("");
+  $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)"><i data-lucide="plus"></i></span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${face(p.name,p.pic)}</span>${esc(p.name)}</button>`).join("");
   $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
   $("all").innerHTML=tx.map(row).join("")||'<p class="empty">No payments yet.</p>';
   drawBank();drawRew();icons();
 }
 async function load(){
-  const [p,c,t,bk]=await Promise.all([
-    sb.from("profiles").select("name,phone,balance,savings,has_pin,ref_code,referred_by,ref_paid,streak,last_claim").eq("id",uid).single(),
+  const [p,c,t,bk,cp]=await Promise.all([
+    sb.from("profiles").select("name,phone,balance,avatar_path,savings,has_pin,ref_code,referred_by,ref_paid,streak,last_claim").eq("id",uid).single(),
     sb.from("contacts").select("id,name,phone").order("created_at"),
     sb.from("transactions").select("other_name,amount,kind,note,created_at").order("created_at",{ascending:false}).limit(100),
-    sb.from("bank_accounts").select("id,holder,account,ifsc").order("created_at")]);
+    sb.from("bank_accounts").select("id,holder,account,ifsc").order("created_at"),
+    sb.rpc("contact_profiles")]);
   if(p.error)return toast("Couldn’t load your account: "+p.error.message);
-  me=p.data;people=c.data||[];tx=t.data||[];banks=bk.data||[];draw()}
+  const pm={};((cp&&cp.data)||[]).forEach(x=>pm[x.phone]=x);
+  me=p.data;people=(c.data||[]).map(x=>({...x,pic:pm[x.phone]&&pm[x.phone].avatar_path}));tx=t.data||[];banks=bk.data||[];draw()}
 async function start(){
   await load();
   if(ch)sb.removeChannel(ch);
@@ -329,7 +342,7 @@ function qrFound(t){const p=parseQR(t);
   if(!p){$("serr").textContent="That isn’t a xipay QR code.";return false}
   if(p===me.phone){$("serr").textContent="That’s your own QR code.";return false}
   stopScan();const c=people.find(x=>x.phone===p);
-  openPay({n:c?c.name:"+91 "+p,phone:p});return true}
+  openPay({n:c?c.name:"+91 "+p,phone:p,pic:c&&c.pic});return true}
 async function decode(src,w,h){
   if(window.BarcodeDetector){try{det=det||new BarcodeDetector({formats:["qr_code"]});const r=await det.detect(src);if(r[0])return r[0].rawValue}catch(e){}}
   if(window.jsQR){const s=Math.min(1,800/Math.max(w,h)),cw=Math.round(w*s),ch2=Math.round(h*s);
@@ -359,7 +372,7 @@ $("sfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
 function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k==="⌫"?'<i data-lucide="delete"></i>':k}</button>`).join("");icons();
   el.onclick=e=>{const k=e.target.closest("button");if(k&&k.dataset.k)fn(k.dataset.k)}}
 function openPay(t){to=t;amt="";$("err").textContent="";$("memo").value="";
-  $("pav").innerHTML=t.num?'<i data-lucide="phone"></i>':ini(t.n);icons();$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
+  $("pav").innerHTML=t.num?'<i data-lucide="phone"></i>':face(t.n,t.pic);icons();$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
   $("pnum").hidden=!t.num;$("pnum").value="";$("go").textContent=t.sv==="add"?"Add to savings":t.sv==="wd"?"Withdraw to wallet":"Pay";upd();show("pay")}
 function upd(){$("disp").textContent="ξ"+(amt||"0");$("go").disabled=!(+amt>0)}
 keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
@@ -408,7 +421,7 @@ $("back").onclick=()=>show("home");
 /* people, profile, nav */
 $("people").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.add){$("aname").value="";$("anum").value="";$("aerr").textContent="";$("asheet").classList.add("on")}
-  else{const p=people[b.dataset.i];openPay({n:p.name,phone:p.phone})}};
+  else{const p=people[b.dataset.i];openPay({n:p.name,phone:p.phone,pic:p.pic})}};
 $("acancel").onclick=()=>$("asheet").classList.remove("on");
 $("asave").onclick=async()=>{const n=$("aname").value.trim(),m=$("anum").value,e=$("aerr");
   if(!n)return e.textContent="Enter a name.";
@@ -467,6 +480,26 @@ $("rapply").onclick=async()=>{const c=$("rin").value.trim(),e=$("rerr");e.textCo
   if(error)return e.textContent=error.message;
   await load();toast("Code applied. Make your first payment to unlock ξ50")};
 $("rcopy").onclick=async()=>{try{await navigator.clipboard.writeText(me.ref_code);toast("Code copied")}catch(e){toast("Couldn’t copy. Select the code instead")}};
+/* clear history */
+$("hclear").onclick=()=>{if(!tx.length)return toast("History is already empty");$("csheet").classList.add("on")};
+$("cno").onclick=()=>$("csheet").classList.remove("on");
+$("cyes").onclick=async()=>{const {error}=await sb.rpc("clear_history");$("csheet").classList.remove("on");
+  if(error)return toast(error.message);await load();toast("History cleared")};
+/* profile photo */
+async function shrink(f){const b=await createImageBitmap(f),s=Math.min(b.width,b.height),c=document.createElement("canvas");
+  c.width=c.height=256;c.getContext("2d").drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,256,256);
+  return new Promise(r=>c.toBlob(r,"image/jpeg",.85))}
+$("pfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const blob=await shrink(f);if(!blob)throw new Error("Not an image");
+    const path=uid+"/"+Date.now()+".jpg";
+    const up=await sb.storage.from("avatars").upload(path,blob,{contentType:"image/jpeg"});if(up.error)throw up.error;
+    const r=await sb.rpc("set_avatar",{p_path:path});if(r.error)throw r.error;
+    const old=me.avatar_path;if(old)sb.storage.from("avatars").remove([old]);
+    me.avatar_path=path;draw();toast("Photo updated")}
+  catch(x){toast("Couldn’t update photo: "+(x.message||"try another image"))}};
+$("prm").onclick=async()=>{const old=me.avatar_path;
+  const r=await sb.rpc("set_avatar",{p_path:null});if(r.error)return toast(r.error.message);
+  if(old)sb.storage.from("avatars").remove([old]);me.avatar_path=null;draw();toast("Photo removed")};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
 </script>
 </body>
