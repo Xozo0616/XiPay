@@ -113,6 +113,7 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <div class="bal">
       <small>Wallet balance</small>
       <div class="amt"><span id="bal">ξ ••••</span><button class="eye" id="eye">Show</button></div>
+      <button id="hsvb" style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;background:rgba(255,255,255,.14);color:var(--on-brand);padding:8px 14px;border-radius:99px"><i data-lucide="piggy-bank"></i>Savings <span id="hsv">ξ ••••</span></button>
     </div>
     <div class="actions">
       <button data-a="scan"><span class="ic"><i data-lucide="scan-line"></i></span>Scan &amp; pay</button>
@@ -268,7 +269,7 @@ function row(t){return `<div class="row"><div class="avatar" style="background:$
 function draw(){
   if(!me)return;
   const c=me.name[0].toUpperCase();
-  $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";
+  $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";$("hsv").textContent=shown?fmt(me.savings||0):"ξ ••••";
   $("meb").textContent=$("pav2").textContent=c;
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
   $("myqr").hidden=!qrShown;$("qrtoggle").textContent=qrShown?"Hide":"Show";
@@ -435,6 +436,7 @@ document.querySelector(".actions").onclick=e=>{const b=e.target.closest("button"
 function drawBank(){$("svbal").textContent=fmt(me.savings||0);$("banks").innerHTML=banks.map((b,i)=>`<button class="row" data-b="${i}" style="width:100%;text-align:left"><div class="avatar" style="background:var(--card);border:1px solid var(--line)"><i data-lucide="landmark"></i></div><div class="grow"><b>${esc(b.holder)}</b><small>A/c ••${esc(b.account.slice(-4))} · ${esc(b.ifsc)}</small></div></button>`).join("")||'<p class="empty">No bank accounts yet. Add one to move money out of your wallet.</p>'}
 $("svadd").onclick=()=>openPay({n:"Savings account",sv:"add"});
 $("svwd").onclick=()=>openPay({n:"Savings account",sv:"wd"});
+$("hsvb").onclick=()=>show("bank");
 $("bkback").onclick=()=>show("home");
 $("banks").onclick=e=>{const b=e.target.closest("button");if(!b)return;const a=banks[b.dataset.b];openPay({n:"Bank ••"+a.account.slice(-4),bank:a.id})};
 $("bkadd").onclick=()=>{$("bholder").value=$("bacc").value=$("bifsc").value="";$("berr").textContent="";$("bsheet").classList.add("on")};
