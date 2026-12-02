@@ -84,6 +84,13 @@ nav button.on{color:var(--ink);background:var(--bg)}
 label.cta{display:block;text-align:center}
 .qrtoggle{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 .bal .add[disabled]{opacity:.5}
+svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
+.actions .ic svg{width:26px;height:26px}
+.back svg{width:18px;height:18px;vertical-align:-4px;margin-right:4px}
+.people .avatar svg{width:24px;height:24px}
+.pad button svg{width:28px;height:28px;vertical-align:middle}
+.tick svg{width:52px;height:52px;stroke-width:3}
+.payee .avatar svg{width:30px;height:30px}
 </style>
 </head>
 <body>
@@ -108,10 +115,10 @@ label.cta{display:block;text-align:center}
       <div class="amt"><span id="bal">ξ ••••</span><button class="eye" id="eye">Show</button></div>
     </div>
     <div class="actions">
-      <button data-a="scan"><span class="ic">⛶</span>Scan &amp; pay</button>
-      <button data-a="num"><span class="ic">☎</span>To number</button>
-      <button data-a="bank"><span class="ic">⌂</span>To bank</button>
-      <button data-a="rew"><span class="ic">★</span>Rewards</button>
+      <button data-a="scan"><span class="ic"><i data-lucide="scan-line"></i></span>Scan &amp; pay</button>
+      <button data-a="num"><span class="ic"><i data-lucide="phone"></i></span>To number</button>
+      <button data-a="bank"><span class="ic"><i data-lucide="landmark"></i></span>To bank</button>
+      <button data-a="rew"><span class="ic"><i data-lucide="star"></i></span>Rewards</button>
     </div>
     <h2>Pay people</h2>
     <div class="people" id="people"></div>
@@ -140,7 +147,7 @@ label.cta{display:block;text-align:center}
   </section>
 
   <section class="view" id="scan">
-    <button class="back" id="sback">← Back</button>
+    <button class="back" id="sback"><i data-lucide="arrow-left"></i>Back</button>
     <h1 class="logo" style="font-size:24px;margin-bottom:12px">Scan &amp; pay</h1>
     <div class="vidwrap"><video id="vid" playsinline muted></video><div class="frame"></div></div>
     <div class="err" id="serr"></div>
@@ -149,7 +156,7 @@ label.cta{display:block;text-align:center}
   </section>
 
   <section class="view" id="rew">
-    <button class="back" id="rback">← Back</button>
+    <button class="back" id="rback"><i data-lucide="arrow-left"></i>Back</button>
     <h1 class="logo" style="font-size:24px;margin-bottom:12px">Rewards</h1>
     <div class="bal"><small>Daily reward</small>
       <div class="amt" style="font-size:30px;letter-spacing:-1px"><span id="rstreak"></span></div>
@@ -165,7 +172,7 @@ label.cta{display:block;text-align:center}
   </section>
 
   <section class="view" id="pay">
-    <button class="back" id="back">← Back</button>
+    <button class="back" id="back"><i data-lucide="arrow-left"></i>Back</button>
     <div class="payee"><div class="avatar" id="pav"></div><b id="pname"></b><input id="pnum" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" aria-label="Mobile number" hidden></div>
     <div class="big" id="disp">ξ0</div>
     <div class="err" id="err"></div>
@@ -175,7 +182,7 @@ label.cta{display:block;text-align:center}
   </section>
 
   <section class="view ok" id="done">
-    <div class="tick">✓</div>
+    <div class="tick"><i data-lucide="check"></i></div>
     <h1 id="dmain" style="font-size:34px;font-weight:800;letter-spacing:-1px"></h1>
     <p id="dto"></p>
     <p class="sum" id="dsum"></p>
@@ -206,9 +213,11 @@ label.cta{display:block;text-align:center}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+const icons=()=>{if(window.lucide)lucide.createIcons()};
 const cfg=window.XIPAY;
 if(!cfg||!cfg.url||!cfg.key||!window.supabase){document.body.innerHTML='<p style="padding:24px;font-family:sans-serif">xipay is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY, then rebuild.</p>';throw new Error("missing config")}
 const sb=supabase.createClient(cfg.url,cfg.key);
@@ -245,10 +254,10 @@ function draw(){
   $("myqr").innerHTML=qrShown&&window.qrcode?qrSvg("xipay:"+me.phone):"";
   $("em").textContent=email;$("cnt").textContent=people.length;
   if(document.activeElement!==$("mename"))$("mename").value=me.name;
-  $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)">+</span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${ini(p.name)}</span>${esc(p.name)}</button>`).join("");
+  $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)"><i data-lucide="plus"></i></span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${ini(p.name)}</span>${esc(p.name)}</button>`).join("");
   $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
   $("all").innerHTML=tx.map(row).join("")||'<p class="empty">No payments yet.</p>';
-  drawRew();
+  drawRew();icons();
 }
 async function load(){
   const [p,c,t]=await Promise.all([
@@ -324,10 +333,10 @@ $("sfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
   catch(x){$("serr").textContent="Couldn’t read that image."}};
 
 /* pay */
-function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k}</button>`).join("");
+function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k==="⌫"?'<i data-lucide="delete"></i>':k}</button>`).join("");icons();
   el.onclick=e=>{const k=e.target.closest("button");if(k&&k.dataset.k)fn(k.dataset.k)}}
 function openPay(t){to=t;amt="";$("err").textContent="";$("memo").value="";
-  $("pav").innerHTML=t.num?"#":ini(t.n);$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
+  $("pav").innerHTML=t.num?'<i data-lucide="phone"></i>':ini(t.n);icons();$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
   $("pnum").hidden=!t.num;$("pnum").value="";upd();show("pay")}
 function upd(){$("disp").textContent="ξ"+(amt||"0");$("go").disabled=!(+amt>0)}
 keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
