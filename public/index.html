@@ -308,11 +308,20 @@ async function load(){
   if(p.error)return toast("Couldn’t load your account: "+p.error.message);
   const pm={};((cp&&cp.data)||[]).forEach(x=>pm[x.phone]=x);
   me=p.data;people=(c.data||[]).map(x=>({...x,pic:pm[x.phone]&&pm[x.phone].avatar_path}));tx=t.data||[];banks=bk.data||[];draw()}
+function notify(t){
+  if(!t)return;
+  const a=fmt(t.amount);
+  const msg=t.kind==="in"?`You received ${a} from ${t.other_name}`:`You sent ${a} to ${t.other_name}`;
+  if(t.kind==="in"){toast(msg);playClink()}
+  if(document.hidden&&"Notification" in window&&Notification.permission==="granted"){
+    try{new Notification("xipay",{body:msg})}catch(e){}
+  }
+}
 async function start(){
   await load();
   await bioReady;bioOn=bioOk&&!!(await bget(uid).catch(()=>null));draw();
   if(ch)sb.removeChannel(ch);
-  ch=sb.channel("tx-"+uid).on("postgres_changes",{event:"INSERT",schema:"public",table:"transactions",filter:"user_id=eq."+uid},()=>load()).subscribe();
+  ch=sb.channel("tx-"+uid).on("postgres_changes",{event:"INSERT",schema:"public",table:"transactions",filter:"user_id=eq."+uid},p=>{load();notify(p.new)}).subscribe();
   show("home")}
 sb.auth.onAuthStateChange((ev,s)=>{
   if(s&&s.user){if(uid!==s.user.id){uid=s.user.id;email=s.user.email;setTimeout(start,0)}}
@@ -420,6 +429,7 @@ keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
   $("err").textContent="";upd()});
 $("go").onclick=()=>{
   unlockSound();
+  if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();
   if(to.num){const n=$("pnum").value;
     if(!/^[6-9]\d{9}$/.test(n))return $("err").textContent="Enter a valid 10-digit mobile number.";
     if(n===me.phone)return $("err").textContent="You can’t pay yourself.";
