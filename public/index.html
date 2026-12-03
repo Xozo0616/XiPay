@@ -118,6 +118,25 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
 .gifts button{font-size:22px;width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .gifts button.on{border-color:var(--mint);background:var(--bg)}
 #prof .payee{border-radius:24px;padding:16px 8px}
+#prof .payee[data-bg]{position:relative;overflow:hidden;isolation:isolate;padding-top:24px;padding-bottom:20px}
+#prof .payee[data-bg]>*{position:relative;z-index:1}
+#prof .payee[data-bg]::before,#prof .payee[data-bg]::after{content:"";position:absolute;left:0;right:0;bottom:0;pointer-events:none;z-index:0}
+#prof .payee[data-bg] input,#prof .payee[data-bg] .qrtoggle{background:transparent;border:1px solid rgba(255,255,255,.55);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.65)}
+#prof .payee[data-bg] input{font-weight:800}
+#prof .payee[data-bg=ocean]{background:linear-gradient(180deg,#5BC0DE 0%,#2E7D9A 45%,#0E2A5B 100%)}
+#prof .payee[data-bg=ocean]::before{height:60px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q150 0 300 30T600 30V60H0Z' fill='%23fff' fill-opacity='.30'/%3E%3C/svg%3E") repeat-x 0 100%/600px 60px;animation:wv 9s linear infinite}
+#prof .payee[data-bg=ocean]::after{height:44px;bottom:-4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q150 0 300 30T600 30V60H0Z' fill='%23fff' fill-opacity='.30'/%3E%3C/svg%3E") repeat-x 0 100%/400px 44px;opacity:.7;animation:wv2 6s linear infinite}
+@keyframes wv{to{background-position-x:600px}}
+@keyframes wv2{to{background-position-x:-400px}}
+#prof .payee[data-bg=sunset]{background:linear-gradient(180deg,#2B1B4B 0%,#C4527A 42%,#F5A77A 72%,#FFD08A 100%)}
+#prof .payee[data-bg=sunset]::before{left:50%;right:auto;bottom:auto;top:62px;width:72px;height:72px;margin-left:-36px;border-radius:50%;background:radial-gradient(circle,#FFF3B0 0%,#FFC85A 55%,#FF8A3D 100%);box-shadow:0 0 30px 14px rgba(255,170,80,.55);animation:sun 14s ease-in-out infinite alternate}
+@keyframes sun{to{transform:translateY(120px);background:radial-gradient(circle,#FFB36B 0%,#FF6A3D 60%,#D2382F 100%)}}
+#prof .payee[data-bg=sunset]::after{height:44px;background:linear-gradient(180deg,#3B1F4A,#1B1030);border-radius:60% 40% 0 0/100% 100% 0 0;z-index:0}
+#prof .payee[data-bg=forest]{background:linear-gradient(180deg,#6DBE8C 0%,#4C8C3B 55%,#123D2A 100%)}
+#prof .payee[data-bg=forest]::before{height:84px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'%3E%3Cg fill='%230B2E1E'%3E%3Cpath d='M25 8L45 45H5ZM25 28L50 68H0Z'/%3E%3Crect x='22' y='66' width='6' height='24'/%3E%3Cpath d='M75 30L90 58H60ZM75 44L95 78H55Z'/%3E%3Crect x='72' y='76' width='6' height='14'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 100%/110px 84px;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite alternate}
+#prof .payee[data-bg=forest]::after{height:64px;bottom:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'%3E%3Cg fill='%232F6B3A'%3E%3Cpath d='M25 8L45 45H5ZM25 28L50 68H0Z'/%3E%3Crect x='22' y='66' width='6' height='24'/%3E%3Cpath d='M75 30L90 58H60ZM75 44L95 78H55Z'/%3E%3Crect x='72' y='76' width='6' height='14'/%3E%3C/g%3E%3C/svg%3E") repeat-x 40px 100%/80px 64px;opacity:.85;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate-reverse}
+@keyframes sway{from{transform:skewX(-2.5deg)}to{transform:skewX(2.5deg)}}
+@media (prefers-reduced-motion:reduce){#prof .payee[data-bg]::before,#prof .payee[data-bg]::after{animation:none!important}}
 .qrtoggle.on{background:var(--brand);color:var(--on-brand)}
 .mk{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 </style>
@@ -363,7 +382,7 @@ function draw(){
   if(!me)return;
   const c=me.name[0].toUpperCase();
   $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";$("hsv").textContent=shown?fmt(me.savings||0):"ξ ••••";
-  $("meb").innerHTML=$("pav2").innerHTML=face(me.name,me.avatar_path);$("meb").className=$("pav2").className="avatar"+(me.frame?" fr-"+me.frame:"");$("prm").hidden=!me.avatar_path;$("mename").style.color=me.name_color?NC[me.name_color.slice(5)]:"";document.querySelector("#prof .payee").style.background=me.bg?BG[me.bg.slice(3)]:"";
+  $("meb").innerHTML=$("pav2").innerHTML=face(me.name,me.avatar_path);$("meb").className=$("pav2").className="avatar"+(me.frame?" fr-"+me.frame:"");$("prm").hidden=!me.avatar_path;$("mename").style.color=me.name_color?NC[me.name_color.slice(5)]:"";{const pe=document.querySelector("#prof .payee");if(me.bg)pe.dataset.bg=me.bg.slice(3);else delete pe.dataset.bg}
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
   $("myqr").hidden=!qrShown;$("qrtoggle").textContent=qrShown?"Hide":"Show";
   $("myqr").innerHTML=qrShown&&window.qrcode?qrSvg("xipay:"+me.phone):"";
