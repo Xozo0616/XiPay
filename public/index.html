@@ -102,6 +102,17 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
 .qty button{width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:22px;font-weight:600}
 .qty input{width:90px;text-align:center;font:inherit;font-size:22px;font-weight:800;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:8px}
 .buy{background:var(--mint);color:#0E2A2B}.sell{background:var(--out);color:#fff}
+.fr-fire,.fr-water,.fr-earth,.fr-wind,.fr-ground{animation:frp 2s ease-in-out infinite}
+@keyframes frp{50%{box-shadow:var(--s2)}}
+.fr-fire{--s1:0 0 0 3px #FF4D00,0 0 0 6px #FFB300,0 0 12px 6px rgba(255,90,0,.55);--s2:0 0 0 3px #FF6A1A,0 0 0 6px #FFD54F,0 0 20px 10px rgba(255,120,0,.75);box-shadow:var(--s1);animation-duration:.9s}
+.fr-water{--s1:0 0 0 3px #1E88E5,0 0 0 6px #81D4FA,0 0 12px 6px rgba(30,136,229,.45);--s2:0 0 0 3px #29B6F6,0 0 0 6px #B3E5FC,0 0 18px 9px rgba(41,182,246,.6);box-shadow:var(--s1);animation-duration:2.2s}
+.fr-earth{--s1:0 0 0 3px #2E7D32,0 0 0 6px #A5D6A7,0 0 10px 5px rgba(46,125,50,.45);--s2:0 0 0 3px #388E3C,0 0 0 6px #C8E6C9,0 0 16px 8px rgba(76,175,80,.6);box-shadow:var(--s1);outline:2px dotted #66BB6A;outline-offset:9px;animation-duration:2.8s}
+.fr-wind{--s1:0 0 0 3px #CFD8DC,0 0 0 6px #fff,0 0 12px 6px rgba(176,190,197,.5);--s2:0 0 0 3px #ECEFF1,0 0 0 6px #fff,0 0 20px 10px rgba(207,216,220,.8);box-shadow:var(--s1);outline:2px dashed #90A4AE;outline-offset:9px;animation-duration:1.5s}
+.fr-ground{--s1:0 0 0 4px #5D4037,0 0 0 7px #A1887F,0 0 8px 3px rgba(93,64,55,.5);--s2:0 0 0 4px #6D4C41,0 0 0 7px #BCAAA4,0 0 12px 5px rgba(93,64,55,.6);box-shadow:var(--s1);outline:3px dotted #8D6E63;outline-offset:10px;animation-duration:3.2s}
+@media (prefers-reduced-motion:reduce){.fr-fire,.fr-water,.fr-earth,.fr-wind,.fr-ground{animation:none}}
+.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.fcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 10px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.fcard small{color:var(--mute)}
 .qrtoggle.on{background:var(--brand);color:var(--on-brand)}
 .mk{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 </style>
@@ -134,6 +145,7 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
       <button data-a="bank"><span class="ic"><i data-lucide="landmark"></i></span>To bank</button>
       <button data-a="rew"><span class="ic"><i data-lucide="star"></i></span>Rewards</button>
       <button data-a="stk"><span class="ic"><i data-lucide="trending-up"></i></span>Stocks</button>
+      <button data-a="shop"><span class="ic"><i data-lucide="shopping-bag"></i></span>Shop</button>
     </div>
     <h2>Pay people</h2>
     <div class="people" id="people"></div>
@@ -195,6 +207,14 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <p class="empty" style="text-align:center;padding:0 0 8px" id="kest"></p>
     <div class="err" id="kerr"></div>
     <div class="two"><button class="cta buy" id="kbuy">Buy</button><button class="cta sell" id="ksell">Sell</button></div>
+  </section>
+
+  <section class="view" id="shop">
+    <button class="back" id="shback"><i data-lucide="arrow-left"></i>Back</button>
+    <div class="top"><h1 class="logo" style="font-size:24px">Shop</h1><span class="mk" id="shbal"></span></div>
+    <h2>Profile frames · ξ150 each</h2>
+    <div class="shgrid" id="shgrid"></div>
+    <button class="qrtoggle" id="shrm" hidden>Remove current frame</button>
   </section>
 
   <section class="view" id="rew">
@@ -329,7 +349,7 @@ function draw(){
   if(!me)return;
   const c=me.name[0].toUpperCase();
   $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";$("hsv").textContent=shown?fmt(me.savings||0):"ξ ••••";
-  $("meb").innerHTML=$("pav2").innerHTML=face(me.name,me.avatar_path);$("prm").hidden=!me.avatar_path;
+  $("meb").innerHTML=$("pav2").innerHTML=face(me.name,me.avatar_path);$("meb").className=$("pav2").className="avatar"+(me.frame?" fr-"+me.frame:"");$("prm").hidden=!me.avatar_path;
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
   $("myqr").hidden=!qrShown;$("qrtoggle").textContent=qrShown?"Hide":"Show";
   $("myqr").innerHTML=qrShown&&window.qrcode?qrSvg("xipay:"+me.phone):"";
@@ -339,18 +359,19 @@ function draw(){
   $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)"><i data-lucide="plus"></i></span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${face(p.name,p.pic)}</span>${esc(p.name)}</button>`).join("");
   $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
   $("all").innerHTML=tx.map(row).join("")||'<p class="empty">No payments yet.</p>';
-  drawBank();drawRew();icons();
+  drawBank();drawRew();drawShop();icons();
 }
 async function load(){
-  const [p,c,t,bk,cp]=await Promise.all([
-    sb.from("profiles").select("name,phone,balance,avatar_path,savings,has_pin,ref_code,referred_by,ref_paid,streak,last_claim").eq("id",uid).single(),
+  const [p,c,t,bk,cp,fr]=await Promise.all([
+    sb.from("profiles").select("name,phone,balance,avatar_path,savings,has_pin,ref_code,referred_by,ref_paid,streak,last_claim,frame").eq("id",uid).single(),
     sb.from("contacts").select("id,name,phone").order("created_at"),
     sb.from("transactions").select("other_name,amount,kind,note,created_at").order("created_at",{ascending:false}).limit(100),
     sb.from("bank_accounts").select("id,holder,account,ifsc").order("created_at"),
-    sb.rpc("contact_profiles")]);
+    sb.rpc("contact_profiles"),
+    sb.from("user_frames").select("frame")]);
   if(p.error)return toast("Couldn’t load your account: "+p.error.message);
   const pm={};((cp&&cp.data)||[]).forEach(x=>pm[x.phone]=x);
-  me=p.data;people=(c.data||[]).map(x=>({...x,pic:pm[x.phone]&&pm[x.phone].avatar_path}));tx=t.data||[];banks=bk.data||[];draw()}
+  me=p.data;owned=((fr&&fr.data)||[]).map(x=>x.frame);people=(c.data||[]).map(x=>({...x,pic:pm[x.phone]&&pm[x.phone].avatar_path}));tx=t.data||[];banks=bk.data||[];draw()}
 async function start(){
   await load();
   await bioReady;bioOn=bioOk&&!!(await bget(uid).catch(()=>null));draw();
@@ -488,6 +509,7 @@ async function submitPin(viaBio){
       if(r.error){perr.textContent=r.error.message;pin="";pin1="";dots();return}
       me.has_pin=true}
     if(to.stk){await stockOrder(viaBio);return}
+    if(to.shop){await shopOrder(viaBio);return}
     const a=+amt,name=to.n||"+91 "+to.phone;
     const {data,error}=to.sv?await sb.rpc(to.sv==="add"?"savings_deposit":"savings_withdraw",{p_amount:a,p_pin:pin}):to.bank?await sb.rpc("send_to_bank",{p_account_id:to.bank,p_amount:a,p_pin:pin}):await sb.rpc("send_money",{p_phone:to.phone,p_amount:a,p_note:$("memo").value.trim().slice(0,30),p_pin:pin});
     if(error||data.error){const m=error?error.message:data.error;perr.textContent=m;pin="";dots();
@@ -529,6 +551,7 @@ document.querySelector(".actions").onclick=e=>{const b=e.target.closest("button"
   else if(a==="scan")startScan();
   else if(a==="rew")openRewards();
   else if(a==="stk")openStocks();
+  else if(a==="shop"){drawShop();show("shop")}
   else if(a==="bank")show("bank")};
 /* bank */
 function drawBank(){$("svbal").textContent=fmt(me.savings||0);$("banks").innerHTML=banks.map((b,i)=>`<div class="row"><button data-b="${i}" class="grow" style="display:flex;align-items:center;gap:12px;text-align:left"><span class="avatar" style="background:var(--card);border:1px solid var(--line)"><i data-lucide="landmark"></i></span><span style="min-width:0"><b>${esc(b.holder)}</b><small>A/c ••${esc(b.account.slice(-4))} · ${esc(b.ifsc)}</small></span></button><button class="qrtoggle" data-d="${i}" aria-label="Remove bank account"><i data-lucide="trash-2"></i></button></div>`).join("")||'<p class="empty">No bank accounts yet. Add one to move money out of your wallet.</p>'}
@@ -619,6 +642,26 @@ async function stockOrder(viaBio){const perr=$("perr"),s=to.stk;
   $("dmain").textContent=(s.side==="buy"?"Bought ":"Sold ")+(s.amt?fmt(s.qty)+" of ":fq(data.qty)+" ")+s.sym;$("dto").textContent=fq(data.qty)+" shares at "+fmt2(data.price)+" each";
   $("dsum").textContent="Total "+fmt2(data.total)+" · Balance "+fmt(data.balance);playClink();show("done")}
 setInterval(()=>{if(uid&&!document.hidden&&(cur==="stk"||cur==="stkd")&&!busy)loadStocks()},5000);
+/* shop */
+const FRAMES=[["earth","Earth","Leafy green ring"],["fire","Fire","Blazing flame glow"],["water","Water","Cool rippling blue"],["wind","Wind","Light, airy swirl"],["ground","Ground","Solid stone and soil"]],FPRICE=150;
+let owned=[];
+function drawShop(){if(!me)return;
+  $("shbal").textContent="Balance "+fmt(me.balance);
+  $("shgrid").innerHTML=FRAMES.map(([id,nm,ds])=>{const has=owned.includes(id),eq=me.frame===id;
+    return `<div class="fcard"><span class="avatar fr-${id}" style="background:${col(me.name)};width:72px;height:72px;font-size:28px">${face(me.name,me.avatar_path)}</span><b>${nm}</b><small>${ds}</small><button class="qrtoggle${eq?" on":""}" data-f="${id}" data-act="${has?"eq":"buy"}"${eq?" disabled":""}>${eq?"Equipped":has?"Equip":"Buy "+fmt(FPRICE)}</button></div>`}).join("");
+  $("shrm").hidden=!me.frame}
+$("shback").onclick=()=>show("home");
+$("shgrid").onclick=async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const f=b.dataset.f;
+  if(b.dataset.act==="buy"){
+    if(me.balance<FPRICE)return toast("Not enough balance.");
+    unlockSound();to={n:f,shop:f};openPin("Buying "+f+" frame for "+fmt(FPRICE))}
+  else{const r=await sb.rpc("set_frame",{p_frame:f});if(r.error)return toast(r.error.message);me.frame=f;draw();toast("Frame applied")}};
+$("shrm").onclick=async()=>{const r=await sb.rpc("set_frame",{p_frame:null});if(r.error)return toast(r.error.message);me.frame=null;draw();toast("Frame removed")};
+async function shopOrder(viaBio){const perr=$("perr"),f=to.shop;
+  const {data,error}=await sb.rpc("buy_frame",{p_frame:f,p_pin:pin});
+  if(error||data.error){const m=error?error.message:data.error;perr.textContent=m;pin="";dots();
+    if(viaBio&&m==="Wrong PIN"){try{await bdel(uid)}catch(e){}bioOn=false;$("pbio").hidden=true;draw()}return}
+  $("sheet").classList.remove("on");await load();playClink();show("shop");toast(f+" frame bought and applied!")}
 /* rewards */
 const ist=d=>d.toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
 function drawRew(){if(!me)return;
