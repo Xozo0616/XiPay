@@ -35,9 +35,9 @@ h1,h2,h3,p{margin:0}
 .bal .amt{font-size:42px;font-weight:800;letter-spacing:-2px;margin:4px 0 16px;display:flex;align-items:center;gap:12px}
 .bal button.eye{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--on-brand)}
 .bal .add{background:var(--mint);color:#0E2A2B;font-weight:600;padding:10px 16px;border-radius:99px}
-.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:24px}
-.actions button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:600;text-align:center}
-.actions .ic{width:54px;height:54px;border-radius:20px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:24px}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-bottom:24px}
+.actions button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:600;text-align:center}
+.actions .ic{width:58px;height:58px;border-radius:20px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:24px}
 h2{font-size:16px;font-weight:600;margin-bottom:12px}
 .people{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;margin-bottom:24px}
 .people button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -130,10 +130,10 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     </div>
     <div class="actions">
       <button data-a="scan"><span class="ic"><i data-lucide="scan-line"></i></span>Scan &amp; pay</button>
-      <button data-a="stk"><span class="ic"><i data-lucide="trending-up"></i></span>Stocks</button>
       <button data-a="num"><span class="ic"><i data-lucide="phone"></i></span>To number</button>
       <button data-a="bank"><span class="ic"><i data-lucide="landmark"></i></span>To bank</button>
       <button data-a="rew"><span class="ic"><i data-lucide="star"></i></span>Rewards</button>
+      <button data-a="stk"><span class="ic"><i data-lucide="trending-up"></i></span>Stocks</button>
     </div>
     <h2>Pay people</h2>
     <div class="people" id="people"></div>
