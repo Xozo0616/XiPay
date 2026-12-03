@@ -113,6 +113,11 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
 .shgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
 .fcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 10px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .fcard small{color:var(--mute)}
+.fr-diamond{--s1:0 0 0 3px #B9F2FF,0 0 0 6px #fff,0 0 14px 7px rgba(185,242,255,.7);--s2:0 0 0 3px #7FE0FF,0 0 0 6px #E0F9FF,0 0 24px 12px rgba(127,224,255,.9);box-shadow:var(--s1);outline:2px solid #B9F2FF;outline-offset:9px;animation:frp 1.2s ease-in-out infinite}
+.gifts{display:flex;justify-content:center;gap:8px;margin:0 0 10px}
+.gifts button{font-size:22px;width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.gifts button.on{border-color:var(--mint);background:var(--bg)}
+#prof .payee{border-radius:24px;padding:16px 8px}
 .qrtoggle.on{background:var(--brand);color:var(--on-brand)}
 .mk{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 </style>
@@ -147,6 +152,7 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
       <button data-a="stk"><span class="ic"><i data-lucide="trending-up"></i></span>Stocks</button>
       <button data-a="shop"><span class="ic"><i data-lucide="shopping-bag"></i></span>Shop</button>
     </div>
+    <div id="reqs"></div>
     <h2>Pay people</h2>
     <div class="people" id="people"></div>
     <h2>Recent</h2>
@@ -214,7 +220,7 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <div class="top"><h1 class="logo" style="font-size:24px">Shop</h1><span class="mk" id="shbal"></span></div>
     <h2>Profile frames · ξ150 each</h2>
     <div class="shgrid" id="shgrid"></div>
-    <button class="qrtoggle" id="shrm" hidden>Remove current frame</button>
+    <button class="qrtoggle" id="shrm" hidden>Reset my look</button>
   </section>
 
   <section class="view" id="rew">
@@ -250,8 +256,10 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <div class="big" id="disp">ξ0</div>
     <div class="err" id="err"></div>
     <input class="note" id="memo" maxlength="30" placeholder="Add a note (optional)">
+    <div class="gifts" id="gifts" aria-label="Make it a gift"><button data-g="🎁">🎁</button><button data-g="🎂">🎂</button><button data-g="🎉">🎉</button><button data-g="🪔">🪔</button><button data-g="❤️">❤️</button></div>
     <div class="pad" id="pad"></div>
     <button class="cta" id="go" disabled>Pay</button>
+    <button class="qrtoggle" id="reqgo" disabled style="align-self:center;margin-top:10px">Request money instead</button>
   </section>
 
   <section class="view ok" id="done">
@@ -262,6 +270,12 @@ svg.lucide{width:1em;height:1em;stroke-width:2;flex:none}
     <button class="qrtoggle" id="dbio" hidden style="align-items:center;gap:8px;margin-top:14px"><i data-lucide="fingerprint"></i>Use fingerprint for next payments</button>
     <button class="cta" id="fin" style="margin-top:24px">Done</button>
   </section>
+
+  <div class="sheet" id="gsheet" role="dialog" aria-label="Gift to"><div>
+    <h2>Gift to…</h2>
+    <div id="gl" style="max-height:50vh;overflow:auto;text-align:left"></div>
+    <button class="back" id="gcancel" style="margin-top:8px">Cancel</button>
+  </div></div>
 
   <div class="sheet" id="csheet" role="dialog" aria-label="Clear history"><div>
     <h2>Clear history?</h2>
@@ -349,7 +363,7 @@ function draw(){
   if(!me)return;
   const c=me.name[0].toUpperCase();
   $("bal").textContent=shown?fmt(me.balance):"ξ ••••";$("eye").textContent=shown?"Hide":"Show";$("hsv").textContent=shown?fmt(me.savings||0):"ξ ••••";
-  $("meb").innerHTML=$("pav2").innerHTML=face(me.name,me.avatar_path);$("meb").className=$("pav2").className="avatar"+(me.frame?" fr-"+me.frame:"");$("prm").hidden=!me.avatar_path;
+  $("meb").innerHTML=$("pav2").innerHTML=face(me.name,me.avatar_path);$("meb").className=$("pav2").className="avatar"+(me.frame?" fr-"+me.frame:"");$("prm").hidden=!me.avatar_path;$("mename").style.color=me.name_color?NC[me.name_color.slice(5)]:"";document.querySelector("#prof .payee").style.background=me.bg?BG[me.bg.slice(3)]:"";
   $("mynum").textContent="+91 "+me.phone.slice(0,5)+" "+me.phone.slice(5);
   $("myqr").hidden=!qrShown;$("qrtoggle").textContent=qrShown?"Hide":"Show";
   $("myqr").innerHTML=qrShown&&window.qrcode?qrSvg("xipay:"+me.phone):"";
@@ -359,20 +373,22 @@ function draw(){
   $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)"><i data-lucide="plus"></i></span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar${p.frame?" fr-"+p.frame:""}" style="background:${col(p.name)}">${face(p.name,p.pic)}</span>${esc(p.name)}</button>`).join("");
   $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
   $("all").innerHTML=tx.map(row).join("")||'<p class="empty">No payments yet.</p>';
-  drawBank();drawRew();drawShop();icons();
+  drawBank();drawRew();drawShop();drawReqs();icons();
 }
 async function load(){
-  const [p,c,t,bk,cp,fr,cf]=await Promise.all([
-    sb.from("profiles").select("name,phone,balance,avatar_path,savings,has_pin,ref_code,referred_by,ref_paid,streak,last_claim,frame").eq("id",uid).single(),
+  const [p,c,t,bk,cp,fr,cf,rq,sh]=await Promise.all([
+    sb.from("profiles").select("name,phone,balance,avatar_path,savings,has_pin,ref_code,referred_by,ref_paid,streak,last_claim,frame,name_color,bg").eq("id",uid).single(),
     sb.from("contacts").select("id,name,phone").order("created_at"),
     sb.from("transactions").select("other_name,amount,kind,note,created_at").order("created_at",{ascending:false}).limit(100),
     sb.from("bank_accounts").select("id,holder,account,ifsc").order("created_at"),
     sb.rpc("contact_profiles"),
-    sb.from("user_frames").select("frame"),
-    sb.rpc("contact_frames")]);
+    sb.from("user_items").select("item"),
+    sb.rpc("contact_frames"),
+    sb.rpc("my_requests"),
+    sb.from("shop_items").select("id,kind,name,price,available_until,sort").order("sort")]);
   if(p.error)return toast("Couldn’t load your account: "+p.error.message);
   const pm={};((cp&&cp.data)||[]).forEach(x=>pm[x.phone]=x);
-  me=p.data;owned=((fr&&fr.data)||[]).map(x=>x.frame);const fm={};((cf&&cf.data)||[]).forEach(x=>fm[x.phone]=x.frame);people=(c.data||[]).map(x=>({...x,pic:pm[x.phone]&&pm[x.phone].avatar_path,frame:fm[x.phone]}));tx=t.data||[];banks=bk.data||[];draw()}
+  me=p.data;owned=((fr&&fr.data)||[]).map(x=>x.item);reqs=(rq&&rq.data)||[];shopItems=(sh&&sh.data)||[];const fm={};((cf&&cf.data)||[]).forEach(x=>fm[x.phone]=x.frame);people=(c.data||[]).map(x=>({...x,pic:pm[x.phone]&&pm[x.phone].avatar_path,frame:fm[x.phone]}));tx=t.data||[];banks=bk.data||[];draw()}
 async function start(){
   await load();
   await bioReady;bioOn=bioOk&&!!(await bget(uid).catch(()=>null));draw();
@@ -476,8 +492,8 @@ function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria
   el.onclick=e=>{const k=e.target.closest("button");if(k&&k.dataset.k)fn(k.dataset.k)}}
 function openPay(t){to=t;amt="";$("err").textContent="";$("memo").value="";
   $("pav").innerHTML=t.num?'<i data-lucide="phone"></i>':face(t.n,t.pic);icons();$("pav").className="avatar"+(t.frame?" fr-"+t.frame:"");$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
-  $("pnum").hidden=!t.num;$("pnum").value="";$("go").textContent=t.sv==="add"?"Add to savings":t.sv==="wd"?"Withdraw to wallet":"Pay";upd();show("pay")}
-function upd(){$("disp").textContent="ξ"+(amt||"0");$("go").disabled=!(+amt>0)}
+  $("pnum").hidden=!t.num;$("pnum").value="";$("go").textContent=t.sv==="add"?"Add to savings":t.sv==="wd"?"Withdraw to wallet":"Pay";$("reqgo").hidden=$("gifts").hidden=!!(t.sv||t.bank||t.req);gift="";document.querySelectorAll("#gifts button").forEach(b=>b.classList.remove("on"));upd();show("pay")}
+function upd(){$("disp").textContent="ξ"+(amt||"0");$("go").disabled=$("reqgo").disabled=!(+amt>0)}
 keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
   if(k==="⌫")amt=amt.slice(0,-1);
   else if(k==="."){if(!amt.includes("."))amt=(amt||"0")+"."}
@@ -509,14 +525,15 @@ async function submitPin(viaBio){
       const r=await sb.rpc("set_pin",{p_pin:pin});
       if(r.error){perr.textContent=r.error.message;pin="";pin1="";dots();return}
       me.has_pin=true}
+    if(to.req){await reqPay(viaBio);return}
     if(to.stk){await stockOrder(viaBio);return}
     if(to.shop){await shopOrder(viaBio);return}
     const a=+amt,name=to.n||"+91 "+to.phone;
-    const {data,error}=to.sv?await sb.rpc(to.sv==="add"?"savings_deposit":"savings_withdraw",{p_amount:a,p_pin:pin}):to.bank?await sb.rpc("send_to_bank",{p_account_id:to.bank,p_amount:a,p_pin:pin}):await sb.rpc("send_money",{p_phone:to.phone,p_amount:a,p_note:$("memo").value.trim().slice(0,30),p_pin:pin});
+    const {data,error}=to.sv?await sb.rpc(to.sv==="add"?"savings_deposit":"savings_withdraw",{p_amount:a,p_pin:pin}):to.bank?await sb.rpc("send_to_bank",{p_account_id:to.bank,p_amount:a,p_pin:pin}):await sb.rpc("send_money",{p_phone:to.phone,p_amount:a,p_note:((gift?gift+" ":"")+$("memo").value.trim()).slice(0,30),p_pin:pin});
     if(error||data.error){const m=error?error.message:data.error;perr.textContent=m;pin="";dots();
       if(viaBio&&m==="Wrong PIN"){try{await bdel(uid)}catch(e){}bioOn=false;$("pbio").hidden=true;draw()}return}
     const okPin=pin;$("sheet").classList.remove("on");await load();lastPin=viaBio?"":okPin;$("dbio").hidden=!(bioOk&&!bioOn);
-    $("dmain").textContent=fmt(a)+(to.sv==="add"?" saved":to.sv==="wd"?" withdrawn":to.bank?" sent to bank":" sent");$("dto").textContent=to.sv==="add"?"to your savings account":to.sv==="wd"?"to your wallet":"to "+name;
+    $("dmain").textContent=fmt(a)+(to.sv==="add"?" saved":to.sv==="wd"?" withdrawn":to.bank?" sent to bank":" sent");$("dto").textContent=to.sv==="add"?"to your savings account":to.sv==="wd"?"to your wallet":(gift?gift+" ":"")+"to "+name;
     $("dsum").textContent="Txn ID XP"+String(data.txn).slice(0,8).toUpperCase()+" · Balance "+fmt(data.balance);
     playClink();
     if(data.bonus>0)setTimeout(()=>toast("Referral bonus "+fmt(data.bonus)+" added!"),800);
@@ -644,25 +661,55 @@ async function stockOrder(viaBio){const perr=$("perr"),s=to.stk;
   $("dsum").textContent="Total "+fmt2(data.total)+" · Balance "+fmt(data.balance);playClink();show("done")}
 setInterval(()=>{if(uid&&!document.hidden&&(cur==="stk"||cur==="stkd")&&!busy)loadStocks()},5000);
 /* shop */
-const FRAMES=[["earth","Earth","Leafy green ring"],["fire","Fire","Blazing flame glow"],["water","Water","Cool rippling blue"],["wind","Wind","Light, airy swirl"],["ground","Ground","Solid stone and soil"]],FPRICE=150;
-let owned=[];
-function drawShop(){if(!me)return;
-  $("shbal").textContent="Balance "+fmt(me.balance);
-  $("shgrid").innerHTML=FRAMES.map(([id,nm,ds])=>{const has=owned.includes(id),eq=me.frame===id;
-    return `<div class="fcard"><span class="avatar fr-${id}" style="background:${col(me.name)};width:72px;height:72px;font-size:28px">${face(me.name,me.avatar_path)}</span><b>${nm}</b><small>${ds}</small><button class="qrtoggle${eq?" on":""}" data-f="${id}" data-act="${has?"eq":"buy"}"${eq?" disabled":""}>${eq?"Equipped":has?"Equip":"Buy "+fmt(FPRICE)}</button></div>`}).join("");
-  $("shrm").hidden=!me.frame}
+let owned=[],reqs=[],shopItems=[],giftTo=null,gift="";
+const NC={gold:"#F5B942",rose:"#F29BB5",sky:"#8FB8F5",lime:"#B6E36B"},BG={sunset:"linear-gradient(135deg,#F5A77A,#C4527A)",ocean:"linear-gradient(135deg,#2E7D9A,#0E2A5B)",forest:"linear-gradient(135deg,#4C8C3B,#123D2A)"};
+const KIND={frame:"Profile frames",name:"Name colours",bg:"Profile backgrounds"};
+function prev(i){
+  if(i.kind==="frame")return `<span class="avatar fr-${i.id}" style="background:${col(me.name)};width:72px;height:72px;font-size:28px">${face(me.name,me.avatar_path)}</span>`;
+  if(i.kind==="name")return `<b style="font-size:20px;color:${NC[i.id.slice(5)]}">${esc(me.name)}</b>`;
+  return `<span style="display:block;width:72px;height:72px;border-radius:18px;background:${BG[i.id.slice(3)]}"></span>`}
+function drawShop(){if(!me)return;$("shbal").textContent="Balance "+fmt(me.balance);
+  const now=Date.now(),on={frame:me.frame,name:me.name_color,bg:me.bg};let h="";
+  for(const k of ["frame","name","bg"]){const L=shopItems.filter(i=>i.kind===k&&(!i.available_until||new Date(i.available_until)>now));if(!L.length)continue;
+    h+=`<h2 style="grid-column:1/-1;margin:8px 0 0">${KIND[k]}</h2>`+L.map(i=>{const has=owned.includes(i.id),eq=on[k]===i.id;
+      return `<div class="fcard">${prev(i)}<b>${esc(i.name)}</b>${i.available_until?`<small>Limited · ends ${new Date(i.available_until).toLocaleDateString([],{day:"numeric",month:"short"})}</small>`:""}<button class="qrtoggle${eq?" on":""}" data-i="${i.id}" data-act="${has?"eq":"buy"}"${eq?" disabled":""}>${eq?"Equipped":has?"Equip":"Buy "+fmt(i.price)}</button><button class="qrtoggle" data-i="${i.id}" data-act="gift">Gift</button></div>`}).join("")}
+  $("shgrid").innerHTML=h||'<p class="empty">The shop is empty.</p>';$("shrm").hidden=!(me.frame||me.name_color||me.bg)}
 $("shback").onclick=()=>show("home");
-$("shgrid").onclick=async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const f=b.dataset.f;
-  if(b.dataset.act==="buy"){
-    if(me.balance<FPRICE)return toast("Not enough balance.");
-    unlockSound();to={n:f,shop:f};openPin("Buying "+f+" frame for "+fmt(FPRICE))}
-  else{const r=await sb.rpc("set_frame",{p_frame:f});if(r.error)return toast(r.error.message);me.frame=f;draw();toast("Frame applied")}};
-$("shrm").onclick=async()=>{const r=await sb.rpc("set_frame",{p_frame:null});if(r.error)return toast(r.error.message);me.frame=null;draw();toast("Frame removed")};
-async function shopOrder(viaBio){const perr=$("perr"),f=to.shop;
-  const {data,error}=await sb.rpc("buy_frame",{p_frame:f,p_pin:pin});
+$("shgrid").onclick=async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const id=b.dataset.i,it=shopItems.find(x=>x.id===id),a=b.dataset.act;if(!it)return;
+  if(a==="buy"){if(me.balance<it.price)return toast("Not enough balance.");unlockSound();to={n:it.name,shop:id};openPin("Buying "+it.name+" for "+fmt(it.price))}
+  else if(a==="gift"){if(!people.length)return toast("Save a person first");giftTo=id;
+    $("gl").innerHTML=people.map((p,i)=>`<button class="row rowb" data-p="${i}"><div class="avatar" style="background:${col(p.name)}">${ini(p.name)}</div><div class="grow"><b>${esc(p.name)}</b></div></button>`).join("");$("gsheet").classList.add("on")}
+  else{const r=await sb.rpc("set_item",{p_kind:it.kind,p_item:id});if(r.error)return toast(r.error.message);await load();toast("Applied")}};
+$("gcancel").onclick=()=>$("gsheet").classList.remove("on");
+$("gl").onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=people[b.dataset.p],it=shopItems.find(x=>x.id===giftTo);
+  $("gsheet").classList.remove("on");if(me.balance<it.price)return toast("Not enough balance.");
+  unlockSound();to={n:p.name,shop:giftTo,gift:p.phone};openPin("Gifting "+it.name+" to "+p.name+" for "+fmt(it.price))};
+$("shrm").onclick=async()=>{for(const k of ["frame","name","bg"]){const r=await sb.rpc("set_item",{p_kind:k,p_item:null});if(r.error)return toast(r.error.message)}await load();toast("Look reset")};
+async function shopOrder(viaBio){const perr=$("perr"),g=to.gift,id=to.shop;
+  const {data,error}=await sb.rpc(g?"gift_item":"buy_item",g?{p_phone:g,p_item:id,p_pin:pin}:{p_item:id,p_pin:pin});
   if(error||data.error){const m=error?error.message:data.error;perr.textContent=m;pin="";dots();
     if(viaBio&&m==="Wrong PIN"){try{await bdel(uid)}catch(e){}bioOn=false;$("pbio").hidden=true;draw()}return}
-  $("sheet").classList.remove("on");await load();playClink();show("shop");toast(f+" frame bought and applied!")}
+  const n=to.n;$("sheet").classList.remove("on");await load();playClink();show("shop");toast(g?"Gift sent to "+n+"!":n+" bought and applied!")}
+/* gifts, requests */
+$("gifts").onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=b.dataset.g;gift=gift===g?"":g;document.querySelectorAll("#gifts button").forEach(x=>x.classList.toggle("on",x.dataset.g===gift))};
+$("reqgo").onclick=async()=>{const e=$("err");
+  if(to.num){const n=$("pnum").value;if(!/^[6-9]\d{9}$/.test(n))return e.textContent="Enter a valid 10-digit mobile number.";if(n===me.phone)return e.textContent="You can’t request from yourself.";to.phone=n}
+  const {error}=await sb.rpc("request_money",{p_phone:to.phone,p_amount:+amt,p_note:$("memo").value.trim().slice(0,30)});
+  if(error)return e.textContent=error.message;
+  await load();show("home");toast("Request of "+fmt(+amt)+" sent")};
+function drawReqs(){const ri=reqs.filter(r=>r.incoming&&r.status==="pending");
+  $("reqs").innerHTML=ri.length?'<h2>Requests</h2>'+ri.map(r=>`<div class="row"><div class="avatar" style="background:${col(r.other_name)}">${ini(r.other_name)}</div><div class="grow"><b>${esc(r.other_name)}</b><small>asks ${fmt(r.amount)}${r.note?" · "+esc(r.note):""}</small></div><button class="qrtoggle" data-rp="${r.id}">Pay</button><button class="qrtoggle" data-rd="${r.id}" aria-label="Decline" style="margin-left:6px">✕</button></div>`).join(""):""}
+$("reqs").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.rd){const r=await sb.rpc("decline_request",{p_id:b.dataset.rd});if(r.error)return toast(r.error.message);await load();return toast("Request declined")}
+  const q=reqs.find(x=>x.id===b.dataset.rp);if(!q)return;
+  if(me.balance<q.amount)return toast("Not enough balance.");
+  unlockSound();to={n:q.other_name,req:q.id};openPin("Paying "+fmt(q.amount)+" to "+q.other_name)};
+async function reqPay(viaBio){const perr=$("perr"),n=to.n;
+  const {data,error}=await sb.rpc("pay_request",{p_id:to.req,p_pin:pin});
+  if(error||data.error){const m=error?error.message:data.error;perr.textContent=m;pin="";dots();
+    if(viaBio&&m==="Wrong PIN"){try{await bdel(uid)}catch(e){}bioOn=false;$("pbio").hidden=true;draw()}return}
+  $("sheet").classList.remove("on");await load();playClink();show("home");toast("Paid "+n)}
+setInterval(()=>{if(uid&&!document.hidden&&cur==="home"&&!busy)load()},15000);
 /* rewards */
 const ist=d=>d.toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
 function drawRew(){if(!me)return;
