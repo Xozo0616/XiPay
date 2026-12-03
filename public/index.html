@@ -40,7 +40,7 @@ h1,h2,h3,p{margin:0}
 .actions .ic{width:58px;height:58px;border-radius:20px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:24px}
 h2{font-size:16px;font-weight:600;margin-bottom:12px}
 .people{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;margin-bottom:24px}
-.people button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.people button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;max-width:100%;overflow:visible}
 .people .avatar{width:56px;height:56px;font-size:20px}
 .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .row .grow{flex:1;min-width:0}
@@ -356,22 +356,23 @@ function draw(){
   $("em").textContent=email;$("cnt").textContent=people.length;
   $("bior").hidden=!bioOk;$("biost").textContent=bioOn?"On":"Off. Turn on after your next payment";$("biot").hidden=!bioOn;
   if(document.activeElement!==$("mename"))$("mename").value=me.name;
-  $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)"><i data-lucide="plus"></i></span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar" style="background:${col(p.name)}">${face(p.name,p.pic)}</span>${esc(p.name)}</button>`).join("");
+  $("people").innerHTML='<button data-add="1"><span class="avatar" style="background:var(--card);border:1px dashed var(--mute)"><i data-lucide="plus"></i></span>Add person</button>'+people.map((p,i)=>`<button data-i="${i}"><span class="avatar${p.frame?" fr-"+p.frame:""}" style="background:${col(p.name)}">${face(p.name,p.pic)}</span>${esc(p.name)}</button>`).join("");
   $("recent").innerHTML=tx.slice(0,3).map(row).join("")||'<p class="empty">No payments yet. Pick someone above to send money.</p>';
   $("all").innerHTML=tx.map(row).join("")||'<p class="empty">No payments yet.</p>';
   drawBank();drawRew();drawShop();icons();
 }
 async function load(){
-  const [p,c,t,bk,cp,fr]=await Promise.all([
+  const [p,c,t,bk,cp,fr,cf]=await Promise.all([
     sb.from("profiles").select("name,phone,balance,avatar_path,savings,has_pin,ref_code,referred_by,ref_paid,streak,last_claim,frame").eq("id",uid).single(),
     sb.from("contacts").select("id,name,phone").order("created_at"),
     sb.from("transactions").select("other_name,amount,kind,note,created_at").order("created_at",{ascending:false}).limit(100),
     sb.from("bank_accounts").select("id,holder,account,ifsc").order("created_at"),
     sb.rpc("contact_profiles"),
-    sb.from("user_frames").select("frame")]);
+    sb.from("user_frames").select("frame"),
+    sb.rpc("contact_frames")]);
   if(p.error)return toast("Couldn’t load your account: "+p.error.message);
   const pm={};((cp&&cp.data)||[]).forEach(x=>pm[x.phone]=x);
-  me=p.data;owned=((fr&&fr.data)||[]).map(x=>x.frame);people=(c.data||[]).map(x=>({...x,pic:pm[x.phone]&&pm[x.phone].avatar_path}));tx=t.data||[];banks=bk.data||[];draw()}
+  me=p.data;owned=((fr&&fr.data)||[]).map(x=>x.frame);const fm={};((cf&&cf.data)||[]).forEach(x=>fm[x.phone]=x.frame);people=(c.data||[]).map(x=>({...x,pic:pm[x.phone]&&pm[x.phone].avatar_path,frame:fm[x.phone]}));tx=t.data||[];banks=bk.data||[];draw()}
 async function start(){
   await load();
   await bioReady;bioOn=bioOk&&!!(await bget(uid).catch(()=>null));draw();
@@ -444,7 +445,7 @@ function qrFound(t){const p=parseQR(t);
   if(!p){$("serr").textContent="That isn’t a xipay QR code.";return false}
   if(p===me.phone){$("serr").textContent="That’s your own QR code.";return false}
   stopScan();const c=people.find(x=>x.phone===p);
-  openPay({n:c?c.name:"+91 "+p,phone:p,pic:c&&c.pic});return true}
+  openPay({n:c?c.name:"+91 "+p,phone:p,pic:c&&c.pic,frame:c&&c.frame});return true}
 async function decode(src,w,h){
   if(window.BarcodeDetector){try{det=det||new BarcodeDetector({formats:["qr_code"]});const r=await det.detect(src);if(r[0])return r[0].rawValue}catch(e){}}
   if(window.jsQR){const s=Math.min(1,800/Math.max(w,h)),cw=Math.round(w*s),ch2=Math.round(h*s);
@@ -474,7 +475,7 @@ $("sfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
 function keypad(el,keys,fn){el.innerHTML=keys.map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k==="⌫"?'<i data-lucide="delete"></i>':k}</button>`).join("");icons();
   el.onclick=e=>{const k=e.target.closest("button");if(k&&k.dataset.k)fn(k.dataset.k)}}
 function openPay(t){to=t;amt="";$("err").textContent="";$("memo").value="";
-  $("pav").innerHTML=t.num?'<i data-lucide="phone"></i>':face(t.n,t.pic);icons();$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
+  $("pav").innerHTML=t.num?'<i data-lucide="phone"></i>':face(t.n,t.pic);icons();$("pav").className="avatar"+(t.frame?" fr-"+t.frame:"");$("pav").style.background=t.num?"var(--card)":col(t.n);$("pname").textContent=t.n||"Pay to mobile number";
   $("pnum").hidden=!t.num;$("pnum").value="";$("go").textContent=t.sv==="add"?"Add to savings":t.sv==="wd"?"Withdraw to wallet":"Pay";upd();show("pay")}
 function upd(){$("disp").textContent="ξ"+(amt||"0");$("go").disabled=!(+amt>0)}
 keypad($("pad"),[1,2,3,4,5,6,7,8,9,".",0,"⌫"],k=>{
@@ -527,7 +528,7 @@ $("back").onclick=()=>show("home");
 /* people, profile, nav */
 $("people").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.add){$("aname").value="";$("anum").value="";$("aerr").textContent="";$("asheet").classList.add("on")}
-  else{const p=people[b.dataset.i];openPay({n:p.name,phone:p.phone,pic:p.pic})}};
+  else{const p=people[b.dataset.i];openPay({n:p.name,phone:p.phone,pic:p.pic,frame:p.frame})}};
 $("acancel").onclick=()=>$("asheet").classList.remove("on");
 $("asave").onclick=async()=>{const n=$("aname").value.trim(),m=$("anum").value,e=$("aerr");
   if(!n)return e.textContent="Enter a name.";
